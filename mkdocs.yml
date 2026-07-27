@@ -50,3 +50,11 @@ markdown_extensions:
 
 nav:
   - Overview: index.md
+  - Taxonomy: taxonomy.md
+  - Protocol:
+      - Semantics: protocol/semantics.md
+      - Lifecycle: protocol/lifecycle.md
+      - Security: protocol/security.md
+  - Architecture:
+      - On-chain: architecture/on-chain.md
+      - Cryptography: architecture/cryptography.md
