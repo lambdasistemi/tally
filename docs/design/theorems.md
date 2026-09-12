@@ -14,7 +14,9 @@ returned 20/20 proved and eight findings, repaired by T22–T24, I1–I8 and the
 repaired SHA `3fd76e7` with a second blind readback and returned **AUDIT-PASS**:
 31 proved, every prior finding closed by executed witnesses, 32 of 33 listed
 mutants kill their owner (M33 is a type-level change that does not compile),
-T17 killed only by the auditor's own instrument.
+T17 killed only by the auditor's own instrument. The consent-key ruling
+(D-018) then changed T11, T23, T24 and I7 and the `Policy`/`StepView` shapes;
+that delta has not been audited.
 
 | id | Lean name | guarantee | ruling | killing mutant |
 |---|---|---|---|---|
@@ -28,7 +30,7 @@ T17 killed only by the auditor's own instrument.
 | T8 | `settle_bounded` | Settle is bounded by the certified remainder and leaves the channel settled. | subbit `lifecycle.md` | off-by-one; leave the channel under notice |
 | T9 | `draw_requires_payee` | Draw and settle require the payee credential among the signers. | subbit `auth.md` | check the payer instead |
 | T10 | `payer_steps_require_payer` | Fund, notice, withdraw and reclaim require the payer credential. | subbit `auth.md` | check the payee instead |
-| T11 | `mutual_requires_both` | A mutual step requires both credentials among the signers. | subbit `mutual-txs.md` | require one |
+| T11 | `mutual_requires_both` | A mutual step requires the consent of both participants: a key by signing, a script by its consent key. | subbit `mutual-txs.md`, D-018 | require one |
 | T12 | `notice_respects_period` | The notice ends no sooner than the notice period past the transaction's upper bound. | subbit `close.ak` | drop the guard |
 | T13 | `reclaim_not_early` | Reclaim is accepted only from a channel under notice whose notice ended before the transaction's lower bound. | subbit `elapse.ak` | drop the guard; accept from `active` |
 | T14 | `sweep_needs_no_key` | The sweep is accepted with no key signature when both sides are the same script and its policy holds. | D-004, D-005 | require a key for scripts |
@@ -39,18 +41,18 @@ T17 killed only by the auditor's own instrument.
 | T20 | `min_sweep_enforced` | A non-zero draw through a script payee meets the policy's minimum sweep. | D-006 (griefing) | drop the minimum |
 | T21 | `sweep_with_key` | The key-signed sweep — draw from one channel, fund another, one signature — is accepted; the baseline that needs no protocol change. | story 0 | drop keys from the view; map keys to scripts |
 | T22 | `cert_wrong_key_refused` | A certificate signed by another key is refused as `certMismatch` before anything else. | D-003, subbit `auth.md` | drop the key half of `binds` (audit F05) |
-| T23 | `script_release_bounded` | The balance that actually left a script payee's channels in an accepted transaction is covered by what landed in its destination plus the carve-out. | D-006, D-008 | ignore settles in the release accounting (audit F08/M27) |
-| T24 | `mutual_key_only` | An accepted mutual has a key credential on both sides; a script never consents to a rewrite. | D-016 | let a satisfied policy stand in for mutual consent (audit F03) |
+| T23 | `script_release_bounded` | In an accepted mutual-free transaction, the balance that actually left a script payee's channels is covered by what landed in its destination plus the carve-out. | D-006, D-008 | ignore settles in the release accounting (audit F08/M27) |
+| T24 | `mutual_needs_consent` | In an accepted transaction, a mutual on a channel with a script participant carries that script's consent key among the key signers; a policy holding is never consent. | D-018 | let a satisfied policy stand in for consent (audit F03); ignore the consent key |
 | I1 | `fund_ok_iff` | Exact acceptance condition and result of `fund`. | audit F06 | any guard dropped or effect changed |
 | I2 | `draw_ok_iff` | Exact acceptance condition and result of `draw`. | audit F06 | as above |
 | I3 | `notice_ok_iff` | Exact acceptance condition and result of `notice`. | audit F06 | as above |
 | I4 | `settle_ok_iff` | Exact acceptance condition and result of `settle`. | audit F06 | as above |
 | I5 | `withdraw_ok_iff` | Exact acceptance condition and result of `withdraw`. | audit F06 | as above |
 | I6 | `reclaim_ok_iff` | Exact acceptance condition and result of `reclaim`. | audit F06 | as above |
-| I7 | `mutual_ok_iff` | Exact acceptance condition and result of `mutual`. | audit F06 | as above |
+| I7 | `mutual_ok_iff` | Exact acceptance condition and result of `mutual`: both participants consent (key by signature, script by consent key). | audit F06, D-018 | as above |
 | I8 | `txFn_ok_iff` | Exact acceptance condition of a transaction: no repeated tag, a mutual only solo, every step accepted under the shared view. | audit F06, F07 | drop the solo-mutual guard |
 
-Lemmas without a register number (`keySigned_iff`, `script_in_view`,
+Lemmas without a register number (`consents_key`, `consents_script`, `not_mutual_of_isMutual_false`, `script_in_view`,
 `sweep_accepted`, `stepAll_ok_of_mem`, `stepAll_of_txFn`,
 `exists_release_pos`, `policy_of_release`, `released_eq_releasedBy`,
 `releasedAll_eq_drawn`, `hasTag_iff`, `nodupTags_cons`, `nodupTags_ne`) are

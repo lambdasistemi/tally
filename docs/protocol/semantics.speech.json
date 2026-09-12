@@ -15,7 +15,7 @@
       "pause": 500
     },
     {
-      "text": "The class diagram: a Channel holds Constants, a Stage and a balance. Constants hold the tag, the certificate key, the payer and payee credentials, and the notice period. A Stage is active with a drawn counter, under notice with the counter and the notice end, or settled. A SpendCert holds a key, a tag and the spent figure, and binds to the constants by key and tag. A Credential is a key or a script, and a script is satisfied by its Policy of destinations, carve-out and minimum sweep.",
+      "text": "The class diagram: a Channel holds Constants, a Stage and a balance. Constants hold the tag, the certificate key, the payer and payee credentials, and the notice period. A Stage is active with a drawn counter, under notice with the counter and the notice end, or settled. A SpendCert holds a key, a tag and the spent figure, and binds to the constants by key and tag. A Credential is a key or a script, and a script is satisfied by its Policy of one destination, a carve-out, a minimum sweep and the consent key whose signature is the script’s consent to a mutual.",
       "pause": 400
     },
     {
@@ -39,7 +39,7 @@
       "pause": 400
     },
     {
-      "text": "Policy :   What satisfies a script payee: the one destination its proceeds must be funded into — a channel named by its full constants, whose payer is the script itself — the carveOut that may leave unaccounted, and the minSweep a non-zero draw must reach. A tag alone would let an impostor channel with the same tag collect, and would let one fund satisfy two policies.",
+      "text": "Policy :   What satisfies a script payee: the one destination its proceeds must be funded into — a channel named by its full constants, whose payer is the script itself — the carveOut that may leave unaccounted, and the minSweep a non-zero draw must reach. A tag alone would let an impostor channel with the same tag collect, and would let one fund satisfy two policies. The consentKey is the script's voice in a mutual: the cold key whose signature is the script's consent.",
       "pause": 400
     }
   ],
@@ -63,11 +63,11 @@
       "pause": 500
     },
     {
-      "text": "A transaction steps many channels at once, each at most once, and a mutual only as the sole channel step. Every step sees the same view: the keys that signed, plus every script mentioned by a stepped channel whose policy holds. For a script s, the policy holds when",
+      "text": "A transaction steps many channels at once, each at most once, and a mutual only as the sole channel step. Every step sees the same view: the keys that signed, every script mentioned by a stepped channel whose policy holds, and every mentioned script whose consent key signed (those may be party to a mutual). For a script s, the policy holds when",
       "pause": 400
     },
     {
-      "text": "A transaction steps many channels at once, each at most once. Every step sees the same view: the keys that signed, plus every script mentioned by a stepped channel whose policy holds. For a script s, the policy holds when",
+      "text": "The policy holds when what is drawn from the script’s channels is at most what is funded into its destination plus the carve-out, and either nothing was drawn or the draw meets the minimum sweep.",
       "pause": 400
     },
     {
@@ -87,6 +87,6 @@
   ],
   "_source": {
     "file": "semantics.md",
-    "sha256": "13648a5bc14bcf11981f9c0d6f63ddb6bf28bdec7d4d3ce06228ef974af630f8"
+    "sha256": "2ab35c206930ad119b6534c9fab4e7435f409b0d0af5de8f349e95517febb99b"
   }
 }

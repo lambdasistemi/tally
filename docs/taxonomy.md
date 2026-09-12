@@ -22,10 +22,10 @@ A payer who pays per request and does not want to hold a lawyer's vocabulary in 
 | **settle** | `Step.settle`, `Stage.settled` | the payee's final draw under notice | settle |
 | **withdraw** | `Step.withdraw` | payer takes the remainder after settlement | end |
 | **reclaim** | `Step.reclaim` | payer takes everything after a notice the payee ignored | elapse |
-| **mutual** | `Step.mutual` | both sign; anything follows | Mutual |
+| **mutual** | `Step.mutual` | both consent; anything follows | Mutual |
 | **credential** | `Credential.key`, `Credential.script` | who may authorise: a key by signature, a script by its policy | (key hash only) |
-| **policy** | `Policy`: `destination`, `carveOut`, `minSweep` | what satisfies a script payee over a whole transaction: one destination channel named by its full constants, a fee carve-out, a minimum sweep | — |
-| **key-signed** | `keySigned` | a credential satisfied by a key signature; a script is never key-signed, so it never consents to a mutual | — |
+| **policy** | `Policy`: `destination`, `carveOut`, `minSweep`, `consentKey` | what satisfies a script payee over a whole transaction: one destination channel named by its full constants, a fee carve-out, a minimum sweep; and the cold key whose signature is the script's consent to a mutual | — |
+| **consents** | `consents` | a credential that agrees to a mutual: a key by its own signature, a script by its consent key; a collection policy holding is never consent | — |
 | **sweep** | a transaction of draws and funds | the payee's periodic collection into its own payables | — |
 
 ## What it is

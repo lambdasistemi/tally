@@ -38,6 +38,7 @@ classDiagram
         destination : Constants
         carveOut : Amount
         minSweep : Amount
+        consentKey : Key
     }
     Channel --> Constants
     Channel --> Stage
@@ -62,7 +63,7 @@ classDiagram
 :   Who may authorise a step. A `key` is satisfied by a signature in the transaction. A `script` is satisfied when its policy holds over the whole transaction, checked once.
 
 **Policy**
-:   What satisfies a script payee: the one `destination` its proceeds must be funded into — a channel named by its full constants, whose payer is the script itself — the `carveOut` that may leave unaccounted, and the `minSweep` a non-zero draw must reach. A tag alone would let an impostor channel with the same tag collect, and would let one fund satisfy two policies.
+:   What satisfies a script payee: the one `destination` its proceeds must be funded into — a channel named by its full constants, whose payer is the script itself — the `carveOut` that may leave unaccounted, and the `minSweep` a non-zero draw must reach. A tag alone would let an impostor channel with the same tag collect, and would let one fund satisfy two policies. The `consentKey` is the script's voice in a mutual: the cold key whose signature is the script's consent.
 
 ## The steps
 
@@ -74,13 +75,13 @@ classDiagram
 | `settle n cert` | payee | underNotice d | settled, balance − n | cert binds; d + n ≤ spent; n ≤ balance |
 | `withdraw` | payer | settled | off the ledger | — |
 | `reclaim` | payer | underNotice _ t | off the ledger | t ≤ lower |
-| `mutual next` | both, by key | any | `next`, anything | both participants key-signed; a script never consents; the only channel step of its transaction |
+| `mutual next` | both consent | any | `next`, anything | a key consents by signing, a script by its consent key; a policy holding is not consent; the only channel step of its transaction |
 
 `lower` and `upper` are the transaction's validity bounds. Every refusal has a name — `wrongStage`, `notAuthorised`, `zeroAmount`, `certMismatch`, `beyondCertified`, `insufficientBalance`, `noticeTooShort`, `noticeNotElapsed`, `duplicateChannel`, `mutualNotSolo` — and the simulator reports it. Each step's exact acceptance condition is an `iff` theorem in `ChannelInversions.lean`.
 
 ## Transactions
 
-A transaction steps many channels at once, each at most once, and a mutual only as the sole channel step. Every step sees the same **view**: the keys that signed, plus every script mentioned by a stepped channel whose policy holds. For a script `s`, the policy holds when
+A transaction steps many channels at once, each at most once, and a mutual only as the sole channel step. Every step sees the same **view**: the keys that signed, every script mentioned by a stepped channel whose policy holds, and every mentioned script whose consent key signed (those may be party to a mutual). For a script `s`, the policy holds when
 
 ```
 drawnFrom s tx ≤ fundedInto s (policy s) tx + carveOut

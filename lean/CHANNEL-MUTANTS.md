@@ -52,6 +52,8 @@ changing types) and stands as a note, not a row.
 | M28 | `SpendCert.binds`: key half | drop `cert.key = k.certKey` | `cert_wrong_key_refused` (audit F05) |
 | M29 | `landedIn`: destination identity | compare tags instead of full constants | `sweep_needs_no_key` stays green; the impostor witness of audit F01 is refused only under full identity — owned by `I8`/story 6 impostor fork, and by `pinned_destination` on the impostor transaction |
 | M30 | `landedIn`: payer is the script | drop `c.consts.payer = .script s` | audit F02 witness: one fund satisfying two policies — no single theorem; the F02 witness is kept as a refused regression in the simulator |
-| M31 | `mutual`: key-only | satisfy by `∈ v.signers` | `mutual_key_only` (audit F03) |
+| M31 | `mutual`: consent | let a script consent when its credential is in `signers` (policy holding) | `mutual_needs_consent` (audit F03) |
+| M34 | `view`: consents | list every mentioned script as consenting, ignoring `consentKey` | `mutual_needs_consent` |
+| M35 | `consents`: script arm | `True` | `mutual_needs_consent`, `mutual_ok_iff` |
 | M32 | `txFn`: solo mutual | drop the `mutualNotSolo` guard | `txFn_ok_iff` (audit F07) |
 | M33 | `Policy.destination` | a list of destinations | `sweep_needs_no_key`'s hypothesis shape; the F04 branching witness is refused by construction |

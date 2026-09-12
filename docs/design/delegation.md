@@ -73,9 +73,9 @@ flowchart LR
 
 A reference input is read, not consumed, so any number of concurrent sweeps can read the same datum without contention; a spent token would funnel the whole book through one utxo. Bob re-points every channel at once by rewriting the datum. Four places this goes wrong, none modelled in the Lean: the policy must verify the NFT's policy id, name and quantity one, or any datum authorises; the datum must be validated on write, or one bad update stops every sweep; destination changes should be timelocked, or a compromised config key redirects all collections; and every config update invalidates every in-flight sweep that referenced the old utxo — liveness only, since a pusher validates against the exact datum it read.
 
-## Mutual consent stays with the keys
+## Consent is a key, collection is a policy
 
-A script credential collects; it never consents. A `mutual` step — the bilateral rewrite that can re-point, split or end a channel at once — requires the key signatures of both participants, and is refused if either side is a script. The alternative, letting a satisfied policy stand in for the payee's consent, would let the payer alone terminate a script-payee channel: a transaction that draws nothing satisfies any policy. This keeps subbit's mutual, which checks both key hashes; the credential extension reaches collection only.
+A script credential collects; consent is something else. A `mutual` step — the bilateral rewrite that can re-point, split or end a channel at once — requires the consent of both participants: a key by its own signature, a script by the **consent key** its policy names. That key is the payee's cold key, the same one that may rewrite the policy datum. So Bob's hot path never touches a key (keepers collect), and Bob's agreement to a rewrite is rare, deliberate and cold. Letting the collection policy stand in for consent instead would let the payer alone terminate a script-payee channel — a transaction that draws nothing satisfies any policy — which the first audit demonstrated. *A script consents only by its consent key* is the theorem.
 
 ## Diagnosis from public data
 

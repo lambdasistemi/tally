@@ -119,19 +119,19 @@
       "pause": 500
     },
     {
-      "text": "Alice and Bob both sign. They re-point the channel to a new payee and halve the balance in one step, or end it on the spot.",
+      "text": "Alice and Bob both consent. They re-point the channel to a new payee and halve the balance in one step, or end it on the spot. On the channel where Bob is a script, Alice's key and Bob's cold key — the consent key his policy names — end it instantly, no notice period: 40 to Bob, 60 to Alice.",
       "pause": 400
     },
     {
-      "text": "The chain checks both participants' keys, and nothing else. A script never consents: Bob-as-a-script cannot be mutual-ed out of a channel by Alice alone..",
+      "text": "The chain checks the consent of both participants and nothing else: a key by signing, a script by its consent key (a script consents only by its consent key). A collection policy holding is not consent, so Bob-as-a-script cannot be mutual-ed out of a channel by Alice alone..",
       "pause": 300
     },
     {
-      "text": "Refused: either alone is notAuthorised; a mutual against a script position is notAuthorised; a mutual inside a batch with another channel is mutualNotSolo..",
+      "text": "Refused: either alone is notAuthorised; Alice against Bob's script position without the consent key is notAuthorised even though a transaction that draws nothing satisfies the policy; a mutual inside a batch with another channel is mutualNotSolo..",
       "pause": 300
     },
     {
-      "text": "Shows: nothing is impossible bilaterally, between keys. The machine constrains only unilateral moves..",
+      "text": "Shows: nothing is impossible bilaterally, and a script payee can still agree — with its cold key, never through its collection policy..",
       "pause": 300
     }
   ],
@@ -229,6 +229,6 @@
   ],
   "_source": {
     "file": "stories.md",
-    "sha256": "52946150f736e1bd4d206a7bd58fb60f4c9794f121bfa50b770a5d8c36ba0945"
+    "sha256": "e45775408bc94d1162ef838edfc6c0627930e4204426c0976f60555e398313a8"
   }
 }

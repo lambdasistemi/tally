@@ -98,11 +98,11 @@ Bob's policy lets 2 units leave unaccounted so a keeper is paid. Kay draws 40 an
 
 ## Mutual consent
 
-Alice and Bob both sign. They re-point the channel to a new payee and halve the balance in one step, or end it on the spot.
+Alice and Bob both consent. They re-point the channel to a new payee and halve the balance in one step, or end it on the spot. On the channel where Bob is a script, Alice's key and Bob's cold key — the consent key his policy names — end it instantly, no notice period: 40 to Bob, 60 to Alice.
 
-- **The chain checks** both participants' keys, and nothing else. A script never consents: Bob-as-a-script cannot be mutual-ed out of a channel by Alice alone.
-- **Refused**: either alone is `notAuthorised`; a mutual against a script position is `notAuthorised`; a mutual inside a batch with another channel is `mutualNotSolo`.
-- **Shows**: nothing is impossible bilaterally, between keys. The machine constrains only unilateral moves.
+- **The chain checks** the consent of both participants and nothing else: a key by signing, a script by its consent key (*a script consents only by its consent key*). A collection policy holding is not consent, so Bob-as-a-script cannot be mutual-ed out of a channel by Alice alone.
+- **Refused**: either alone is `notAuthorised`; Alice against Bob's script position without the consent key is `notAuthorised` even though a transaction that draws nothing satisfies the policy; a mutual inside a batch with another channel is `mutualNotSolo`.
+- **Shows**: nothing is impossible bilaterally, and a script payee can still agree — with its cold key, never through its collection policy.
 
 ## One hop per transaction
 

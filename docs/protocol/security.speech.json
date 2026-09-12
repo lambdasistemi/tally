@@ -57,7 +57,7 @@
       "pause": 500
     },
     {
-      "text": "Making the payee a script adds exactly one thing: a transaction that draws from the payee's channels can be built by anyone. What it cannot do is decided by the policy, and four guards keep it honest — proceeds must land in the one pinned destination, named by its full constants so an impostor with the same tag collects nothing and no fund is claimed twice; a non-zero draw must meet a minimum so dust sweeps cannot churn the payee's utxos; a channel is stepped at most once per transaction so nothing is in flight; and a script never consents to a mutual, so the payer cannot rewrite a script-payee channel alone. The first audit of this design found the impostor, the double claim and the automatic consent; all three are now theorems or guards. Two costs remain and are not theorems: a wide sweep couples the liveness of the channels it touches (one stale input fails the batch, and anyone can front-run it), and the pinned graph publishes who supplies whom.",
+      "text": "Making the payee a script adds exactly one thing: a transaction that draws from the payee's channels can be built by anyone. What it cannot do is decided by the policy, and four guards keep it honest — proceeds must land in the one pinned destination, named by its full constants so an impostor with the same tag collects nothing and no fund is claimed twice; a non-zero draw must meet a minimum so dust sweeps cannot churn the payee's utxos; a channel is stepped at most once per transaction so nothing is in flight; and a script consents to a mutual only through the consent key its policy names, so the payer cannot rewrite a script-payee channel alone. The first audit of this design found the impostor, the double claim and the automatic consent; all three are now theorems or guards. Two costs remain and are not theorems: a wide sweep couples the liveness of the channels it touches (one stale input fails the batch, and anyone can front-run it), and the pinned graph publishes who supplies whom.",
       "pause": 400
     }
   ],
@@ -73,6 +73,6 @@
   ],
   "_source": {
     "file": "security.md",
-    "sha256": "d312ef55767123786fdeed81412ba0510c4fed383130f7cec35cb4585e48a6e0"
+    "sha256": "67c74b99b42a6ed0ce3c29282ff49e4f5835c60edb4fcc566321335d4a721457"
   }
 }

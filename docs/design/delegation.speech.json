@@ -51,16 +51,6 @@
       "pause": 400
     }
   ],
-  "mutual-consent-stays-with-the-keys": [
-    {
-      "text": "Mutual consent stays with the keys.",
-      "pause": 500
-    },
-    {
-      "text": "A script credential collects; it never consents. A mutual step — the bilateral rewrite that can re-point, split or end a channel at once — requires the key signatures of both participants, and is refused if either side is a script. The alternative, letting a satisfied policy stand in for the payee's consent, would let the payer alone terminate a script-payee channel: a transaction that draws nothing satisfies any policy. This keeps subbit's mutual, which checks both key hashes; the credential extension reaches collection only.",
-      "pause": 400
-    }
-  ],
   "diagnosis-from-public-data": [
     {
       "text": "Diagnosis from public data.",
@@ -78,6 +68,16 @@
     },
     {
       "text": "A payee running many channels who never wants its signing key online, and never wants to be the reason a customer's service stops. A keeper who would run other people's collections for a fee. A payer who would rather keep their supplier's supplier solvent than watch the chain break two hops down.",
+      "pause": 400
+    }
+  ],
+  "consent-is-a-key-collection-is-a-policy": [
+    {
+      "text": "Consent is a key, collection is a policy.",
+      "pause": 500
+    },
+    {
+      "text": "A script credential collects; consent is something else. A mutual step — the bilateral rewrite that can re-point, split or end a channel at once — requires the consent of both participants: a key by its own signature, a script by the consent key its policy names. That key is the payee's cold key, the same one that may rewrite the policy datum. So Bob's hot path never touches a key (keepers collect), and Bob's agreement to a rewrite is rare, deliberate and cold. Letting the collection policy stand in for consent instead would let the payer alone terminate a script-payee channel — a transaction that draws nothing satisfies any policy — which the first audit demonstrated. A script consents only by its consent key is the theorem.",
       "pause": 400
     }
   ],
@@ -115,6 +115,6 @@
   ],
   "_source": {
     "file": "delegation.md",
-    "sha256": "e9de18c14e44196ff69ab8ec8b8ec420115cadc6e8105ff600cc983557f0406e"
+    "sha256": "65ebf5924c3780bb157ba6fe919365364af86559a3cb12ea19a182ed7068bed2"
   }
 }
