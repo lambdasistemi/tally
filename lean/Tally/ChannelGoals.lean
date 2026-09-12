@@ -149,35 +149,22 @@ theorem payer_steps_require_payer (v : StepView) (c : Channel) (st : Step) (r : 
   rcases hst with ⟨n, rfl⟩ | ⟨t, rfl⟩ | rfl | rfl
   all_goals (simp only [stepFn] at h; split_steps h; assumption)
 
-/-- A key-signed credential is a key among the signers. -/
-theorem keySigned_iff (v : StepView) (cr : Credential) :
-    keySigned v cr ↔ ∃ k, cr = .key k ∧ Credential.key k ∈ v.signers := by
-  cases cr with
-  | key k => simp [keySigned]
-  | script s => simp [keySigned]
+/-- A key consents by its own signature. -/
+theorem consents_key (v : StepView) (k : Key) :
+    consents v (.key k) ↔ Credential.key k ∈ v.signers := Iff.rfl
 
-/-- T11. **Mutual needs both.** -/
+/-- A script consents only when its consent key signed. -/
+theorem consents_script (v : StepView) (s : ScriptId) :
+    consents v (.script s) ↔ s ∈ v.consents := Iff.rfl
+
+/-- T11. **Mutual needs both.** An accepted mutual has the consent of both
+participants: a key by signing, a script by its consent key (D-018). -/
 theorem mutual_requires_both (v : StepView) (c : Channel) (next r : Option Channel)
     (h : stepFn v c (.mutual next) = .ok r) :
-    c.consts.payer ∈ v.signers ∧ c.consts.payee ∈ v.signers := by
+    consents v c.consts.payer ∧ consents v c.consts.payee := by
   simp only [stepFn] at h
   split_steps h
-  rename_i hk
-  obtain ⟨k, hk1, hm1⟩ := (keySigned_iff v _).mp hk.1
-  obtain ⟨k', hk2, hm2⟩ := (keySigned_iff v _).mp hk.2
-  exact ⟨hk1 ▸ hm1, hk2 ▸ hm2⟩
-
-/-- T24. **Mutual is by keys only.** An accepted mutual has a key on both
-sides: a script credential never consents to a rewrite (D-016). -/
-theorem mutual_key_only (v : StepView) (c : Channel) (next r : Option Channel)
-    (h : stepFn v c (.mutual next) = .ok r) :
-    (∃ k, c.consts.payer = .key k) ∧ (∃ k', c.consts.payee = .key k') := by
-  simp only [stepFn] at h
-  split_steps h
-  rename_i hk
-  obtain ⟨k, hk1, -⟩ := (keySigned_iff v _).mp hk.1
-  obtain ⟨k', hk2, -⟩ := (keySigned_iff v _).mp hk.2
-  exact ⟨⟨k, hk1⟩, ⟨k', hk2⟩⟩
+  assumption
 
 /-! ## Notice period -/
 
@@ -377,10 +364,20 @@ def releasedAll (s : ScriptId) : List (Channel × Step) → List (Option Channel
   | x :: xs, r :: rs => released s x r + releasedAll s xs rs
   | _, _ => 0
 
-/-- For an accepted step, the balance that left a script payee's channel is
-exactly what the policy counts as released. -/
+/-- A step that `isMutual` says is not a mutual is not one. -/
+theorem not_mutual_of_isMutual_false (st : Step) (h : isMutual st = false) :
+    ∀ next, st ≠ .mutual next := by
+  intro next hst
+  subst hst
+  simp [isMutual] at h
+
+/-- For an accepted non-mutual step, the balance that left a script payee's
+channel is exactly what the policy counts as released. A mutual is excluded:
+it moves value by the participants' consent, outside the collection
+accounting. -/
 theorem released_eq_releasedBy (v : StepView) (s : ScriptId) (c : Channel) (st : Step)
-    (r : Option Channel) (h : stepFn v c st = .ok r) :
+    (r : Option Channel) (h : stepFn v c st = .ok r)
+    (hm : ∀ next, st ≠ .mutual next) :
     released s (c, st) r = releasedBy s (c, st) := by
   cases st with
   | fund n =>
@@ -405,36 +402,38 @@ theorem released_eq_releasedBy (v : StepView) (s : ScriptId) (c : Channel) (st :
   | reclaim =>
     simp only [stepFn] at h; split_steps h; subst h
     simp [released, releasedBy]
-  | «mutual» next =>
-    have hk := mutual_key_only v c next r h
-    obtain ⟨-, k', hk'⟩ := hk
-    cases r with
-    | none => simp [released, releasedBy]
-    | some c' => simp [released, releasedBy, hk']
+  | «mutual» next => exact absurd rfl (hm next)
 
-/-- Over an accepted batch, the balance drops sum to the policy's releases. -/
+/-- Over an accepted mutual-free batch, the balance drops sum to the policy's
+releases. -/
 theorem releasedAll_eq_drawn (v : StepView) (s : ScriptId) (l : List (Channel × Step))
-    (r : List (Option Channel)) (h : stepAll v l = .ok r) :
+    (r : List (Option Channel)) (h : stepAll v l = .ok r) (hnm : hasMutual l = false) :
     releasedAll s l r = (l.map (releasedBy s)).sum := by
   induction l generalizing r with
   | nil => simp only [stepAll] at h; cases h; simp [releasedAll]
   | cons hd tl ih =>
     obtain ⟨c, st⟩ := hd
+    have hnm' : isMutual st = false ∧ hasMutual tl = false := by
+      simpa [hasMutual, List.any_cons] using hnm
     simp only [stepAll] at h
     split_steps h
     subst h
     simp only [releasedAll, List.map_cons, List.sum_cons]
-    rw [released_eq_releasedBy v s c st _ (by assumption), ih _ (by assumption)]
+    rw [released_eq_releasedBy v s c st _ (by assumption)
+        (not_mutual_of_isMutual_false st hnm'.1),
+      ih _ (by assumption) hnm'.2]
 
-/-- T23. **What leaves is what is counted.** In an accepted transaction the
-balance that actually left a script payee's channels is covered by what landed
-in its destination plus the carve-out — the effect-level form of T15, which a
-release accounting that ignored a step kind could not satisfy (F08/M27). -/
+/-- T23. **What leaves is what is counted.** In an accepted transaction without
+a mutual, the balance that actually left a script payee's channels is covered
+by what landed in its destination plus the carve-out — the effect-level form of
+T15, which a release accounting that ignored a step kind could not satisfy
+(F08/M27). A mutual moves value only by both participants' consent (T24). -/
 theorem script_release_bounded (env : Env) (tx : Tx) (s : ScriptId) (r : List (Option Channel))
-    (h : txFn env tx = .ok r) (hpos : 0 < releasedAll s tx.steps r) :
+    (h : txFn env tx = .ok r) (hnm : hasMutual tx.steps = false)
+    (hpos : 0 < releasedAll s tx.steps r) :
     releasedAll s tx.steps r ≤ fundedInto s (env.policy s) tx + (env.policy s).carveOut := by
   have hs := stepAll_of_txFn env tx r h
-  have heq := releasedAll_eq_drawn (view env tx) s tx.steps r hs
+  have heq := releasedAll_eq_drawn (view env tx) s tx.steps r hs hnm
   have hdraw : 0 < drawnFrom s tx := by unfold drawnFrom; omega'
   have := pinned_destination env tx s r h hdraw
   unfold drawnFrom at this
@@ -509,6 +508,27 @@ theorem key_payee_needs_key (env : Env) (tx : Tx) (r : List (Option Channel))
   · cases heq; exact hk'
   · exact absurd hs (by simp)
 
+/-- T24. **A script consents only by its consent key.** In an accepted
+transaction, a mutual on a channel with a script participant carries that
+script's policy consent key among the key signers; a policy holding is never
+consent (D-018; audit F03). -/
+theorem mutual_needs_consent (env : Env) (tx : Tx) (r : List (Option Channel))
+    (c : Channel) (next : Option Channel) (s : ScriptId)
+    (h : txFn env tx = .ok r)
+    (hc : (c, .mutual next) ∈ tx.steps)
+    (hs : c.consts.payer = .script s ∨ c.consts.payee = .script s) :
+    (env.policy s).consentKey ∈ tx.keySigners := by
+  have h := stepAll_of_txFn env tx r h
+  obtain ⟨y, hy⟩ := stepAll_ok_of_mem _ _ _ h _ hc
+  have hboth := mutual_requires_both _ c next y hy
+  have hcs : consents (view env tx) (.script s) := by
+    rcases hs with hs | hs
+    · exact hs ▸ hboth.1
+    · exact hs ▸ hboth.2
+  rw [consents_script] at hcs
+  simp only [view, List.mem_filter, decide_eq_true_eq] at hcs
+  exact hcs.2
+
 end Tally
 
 #print axioms Tally.draw_no_premium
@@ -533,4 +553,4 @@ end Tally
 #print axioms Tally.sweep_with_key
 #print axioms Tally.cert_wrong_key_refused
 #print axioms Tally.script_release_bounded
-#print axioms Tally.mutual_key_only
+#print axioms Tally.mutual_needs_consent

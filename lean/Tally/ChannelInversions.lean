@@ -104,11 +104,12 @@ theorem reclaim_ok_iff (v : StepView) (c : Channel) (r : Option Channel) :
   · rintro ⟨d, t, hd, ht, hp, rfl⟩
     simp [stepFn, hd, hp, Nat.not_lt.mpr ht]
 
-/-- I7. `mutual` is accepted exactly when both participants are key-signed;
-the result is whatever continuation the transaction names. -/
+/-- I7. `mutual` is accepted exactly when both participants consent — a key by
+signing, a script by its consent key; the result is whatever continuation the
+transaction names. -/
 theorem mutual_ok_iff (v : StepView) (c : Channel) (next r : Option Channel) :
     stepFn v c (.mutual next) = .ok r ↔
-      keySigned v c.consts.payer ∧ keySigned v c.consts.payee ∧ r = next := by
+      consents v c.consts.payer ∧ consents v c.consts.payee ∧ r = next := by
   constructor
   · intro h
     simp only [stepFn] at h

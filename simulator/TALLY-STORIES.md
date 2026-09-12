@@ -179,23 +179,30 @@ Forks: carve-out 0; one unit short.
 
 ## 9. Mutual consent
 
-Both sign; the channel can become anything, at once.
+Both consent; the channel can become anything, at once. A key consents by
+signing; a script consents through the consent key its policy names — Bob's
+cold key, the one that may rewrite the policy.
 
-- **Who**: Alice and Bob, both keys, on the channel of story 1.
-- **The chain checks**: a mutual step requires both participants' keys
-  (`mutual_requires_both`, `mutual_key_only`) and checks nothing else; a
-  script credential never consents to a rewrite, so Bob-as-a-script cannot be
-  mutual-ed out of a channel by its payer alone.
-- **Money**: they re-point the channel to a new payee and halve the balance in
-  one step; or end it instantly.
+- **Who**: Alice (key) and Bob on the channel of story 1; then Alice and
+  Bob-as-a-script (story 6's channel), whose policy names Bob's cold key as
+  its consent key.
+- **The chain checks**: a mutual step requires the consent of both
+  participants (`mutual_requires_both`) and checks nothing else; a script
+  consents only when its consent key signed (`mutual_needs_consent`) — a
+  policy holding is never consent.
+- **Money**: Alice and Bob re-point the key channel to a new payee and halve
+  the balance in one step. On the script channel, Alice's key and Bob's cold
+  key end it instantly, no notice period, 40 to Bob and 60 to Alice.
 - **Fails closed**: Alice alone is refused `notAuthorised`; Bob alone is
-  refused `notAuthorised`; Alice against Bob's script position is refused
-  `notAuthorised` however the policy stands; a mutual inside a batch with
-  another channel is refused `mutualNotSolo`.
-- **Shows**: nothing is impossible bilaterally; the machine only constrains
-  unilateral moves.
+  refused `notAuthorised`; Alice against Bob's script position without the
+  consent key is refused `notAuthorised` even though a transaction that draws
+  nothing satisfies the policy; a mutual inside a batch with another channel
+  is refused `mutualNotSolo`.
+- **Shows**: nothing is impossible bilaterally, and a script payee can still
+  agree — with its cold key, never through its collection policy.
 
-Forks: one signature; against a script; inside a batch.
+Forks: one signature; against a script without the consent key; inside a
+batch.
 
 ## 10. One hop per transaction
 

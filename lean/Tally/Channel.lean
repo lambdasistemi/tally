@@ -131,29 +131,34 @@ inductive Step where
   | withdraw
   /-- Payer takes everything after a notice period the payee ignored. -/
   | reclaim
-  /-- Both sign with their keys: any continuation, no further check (subbit
-  `mutual-txs.md`; D-016: a script credential never consents to a mutual). -/
+  /-- Both consent: any continuation, no further check (subbit `mutual-txs.md`).
+  A key consents by signing; a script consents through its policy's consent
+  key (D-018). -/
   | mutual (next : Option Channel)
   deriving DecidableEq, Repr
 
-/-- What a single step sees of its transaction: the satisfied credentials and
-the validity interval. -/
+/-- What a single step sees of its transaction: the satisfied credentials, the
+scripts whose consent key signed, and the validity interval. -/
 structure StepView where
   signers : List Credential
+  /-- Scripts whose policy's `consentKey` is among the transaction's key
+  signers: they may be party to a mutual (D-018). -/
+  consents : List ScriptId
   lower : Time
   upper : Time
 
-/-- A credential satisfied **by a key signature** in the transaction. A script
-credential is never key-signed: consent to a mutual rewrite cannot come from a
-collection policy (D-016). -/
-def keySigned (v : StepView) : Credential → Prop
+/-- A credential that **consents** to a rewrite: a key by its own signature, a
+script by its policy's consent key having signed. A collection policy holding
+is never consent: a transaction that releases nothing satisfies any policy
+(audit F03; D-018). -/
+def consents (v : StepView) : Credential → Prop
   | .key k => Credential.key k ∈ v.signers
-  | .script _ => False
+  | .script s => s ∈ v.consents
 
-instance (v : StepView) (c : Credential) : Decidable (keySigned v c) :=
+instance (v : StepView) (c : Credential) : Decidable (consents v c) :=
   match c with
   | .key k => inferInstanceAs (Decidable (Credential.key k ∈ v.signers))
-  | .script _ => inferInstanceAs (Decidable False)
+  | .script s => inferInstanceAs (Decidable (s ∈ v.consents))
 
 /-- Why a step is refused. These are the simulator's refusal names; each maps
 to one guard below. -/
@@ -223,7 +228,7 @@ def stepFn (v : StepView) (c : Channel) : Step → Except Refusal (Option Channe
       else .error .notAuthorised
     | _ => .error .wrongStage
   | .mutual next =>
-    if keySigned v c.consts.payer ∧ keySigned v c.consts.payee then .ok next
+    if consents v c.consts.payer ∧ consents v c.consts.payee then .ok next
     else .error .notAuthorised
 
 /-! ## Transactions and the delegated payee
@@ -247,6 +252,9 @@ structure Policy where
   carveOut : Amount
   /-- Smallest draw the policy accepts, against dust-sweep griefing. -/
   minSweep : Amount
+  /-- The key whose signature is the script's consent to a mutual — the payee's
+  cold key, the same key that may rewrite this policy (D-018). -/
+  consentKey : Key
   deriving Repr
 
 /-- One transaction: the channels it steps, the keys that signed it, and its
@@ -299,11 +307,13 @@ def scriptsMentioned (tx : Tx) : List ScriptId :=
       | .key _ => []
     one c.consts.payer ++ one c.consts.payee ++ acc) []
 
-/-- What every step of `tx` sees: the signing keys, plus every mentioned script
-whose policy holds. -/
+/-- What every step of `tx` sees: the signing keys, every mentioned script whose
+policy holds, and every mentioned script whose consent key signed. -/
 def view (env : Env) (tx : Tx) : StepView :=
   { signers := tx.keySigners.map .key ++
       ((scriptsMentioned tx).filter (policyHolds env tx)).map .script
+    consents := (scriptsMentioned tx).filter
+      (fun s => decide ((env.policy s).consentKey ∈ tx.keySigners))
     lower := tx.lower
     upper := tx.upper }
 
