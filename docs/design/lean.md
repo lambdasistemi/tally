@@ -50,8 +50,8 @@ An independent Codex seat audited the first candidate — statements, inversions
 
 ## What is not done, plainly
 
-- **The repaired candidate has not been re-audited.** The first audit ran on the earlier SHA; its eight findings are repaired, and the repair — three theorems, eight inversions, two guards and the policy shape — awaits a fresh seat.
-- **The corrected mutant ledger has not been re-run.** The first campaign killed 25 of 27; the two survivors are re-owned and six mutants were added for the repair.
+- **The re-audit passed, with two named limits.** A second seat (Grok 4.6) re-audited the repaired model with a fresh blind readback: every prior finding was re-witnessed and is refused by the current machine; 32 of 33 listed mutants kill their owner. The limits it recorded: the mutant that maps keys to scripts kills the key-signed sweep but leaves *a key payee still needs its key* vacuously true — only the auditor's own instrument kills that theorem; and the list-of-destinations mutant is a type-level change that cannot compile, so it stands as a note rather than a killed row.
+- **No simulator audit has run.** The simulator was built from the Lean and follows it; its transcription, gates and clarity record have not been independently audited.
 - **The simulator's clarity measurement is weakened.** The simulator seat never saw the design conversation, but it is the same model family as the Lean's author, in the same session. Its clarity record says so in its first lines.
 - **Two rulings are design-owner proposals**, not the operator's words: the notice-based lifecycle replacing the fixed expiry, and the two-word vocabulary for the two tranches. They are marked in the register.
 

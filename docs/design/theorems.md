@@ -7,11 +7,14 @@ are deliberate: T19 was folded into T13 when T13 was strengthened to derive
 the stage, and is not a missing theorem.
 
 Status on 2026-09-12: every row **PROVED** — `lake build` green, zero `sorry`,
-`#print axioms` lists only `propext` and `Quot.sound`. One independent audit
-(Codex `gpt-6-astra`, seat 2, report sha256 `0e94e23c…`) ran on the earlier
-SHA `46c7662`: 20/20 proved, eight findings; T22–T24 and I1–I8 and the
-`Policy` change are its repair batch. The repaired SHA has not been re-audited
-yet.
+`#print axioms` lists only `propext` and `Quot.sound`. Two independent audits:
+Codex `gpt-6-astra` (seat 2, report sha256 `0e94e23c…`) on SHA `46c7662`
+returned 20/20 proved and eight findings, repaired by T22–T24, I1–I8 and the
+`Policy` change; Grok 4.6 (seat 3, report sha256 `49983bf3…`) re-audited the
+repaired SHA `3fd76e7` with a second blind readback and returned **AUDIT-PASS**:
+31 proved, every prior finding closed by executed witnesses, 32 of 33 listed
+mutants kill their owner (M33 is a type-level change that does not compile),
+T17 killed only by the auditor's own instrument.
 
 | id | Lean name | guarantee | ruling | killing mutant |
 |---|---|---|---|---|

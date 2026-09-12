@@ -45,4 +45,4 @@ Functionally this is [subbit.xyz](https://subbit.xyz/) — the unidirectional ch
 
 ## Status
 
-A design study, Lean-governed. Twenty-three theorems and eight accepting inversions are proved (`lake build` green, zero `sorry`, standard axioms only). One independent audit ran on the first candidate and returned eight findings, all repaired in the current model; the repaired candidate has not been re-audited yet — the [theorem register](design/theorems.md) says so. There is no on-chain code and none is planned in this slice.
+A design study, Lean-governed. Twenty-three theorems and eight accepting inversions are proved (`lake build` green, zero `sorry`, standard axioms only). Two independent audits: the first returned eight findings, all repaired; the second, on the repaired model, passed — the [theorem register](design/theorems.md) records both with their limits. The simulator has not been independently audited. There is no on-chain code and none is planned in this slice.

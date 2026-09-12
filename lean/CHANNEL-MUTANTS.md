@@ -4,11 +4,14 @@ One mutant per guard or effect site of `Tally/Channel.lean`, the theorem that
 owns it, and the campaign's result. These are the creator's claims; the
 independent audit runs them. A theorem no mutant reddens constrains nothing.
 
-Campaign status: rows M01–M27 were executed by the independent audit of
-2026-09-12 (seat 2, report sha256 `0e94e23c…`) on SHA `46c7662`: 25 killed by
-their owner, M26 killed by `sweep_with_key` rather than the theorem first
-listed, M27 killed by nothing — both rows are corrected below and M28–M33
-added for the repair batch. The corrected ledger has not been re-run.
+Campaign status: rows M01–M27 were executed by the audit of 2026-09-12 (seat 2,
+report sha256 `0e94e23c…`) on SHA `46c7662`: 25 killed by their owner, M26
+killed by `sweep_with_key` rather than the theorem first listed, M27 killed by
+nothing — both corrected below, M28–M33 added for the repair. The corrected
+ledger was re-run by seat 3 (Grok 4.6, report sha256 `49983bf3…`) on
+`3fd76e7`: M01–M32 kill their named owner; M33 is not a compile-valid
+single-atom mutant (`destination : Constants` cannot become a list without
+changing types) and stands as a note, not a row.
 
 ## `stepFn`
 
