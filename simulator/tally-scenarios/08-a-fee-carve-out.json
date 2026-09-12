@@ -1,0 +1,271 @@
+{
+  "story": 8,
+  "title": "A fee carve-out",
+  "goal": "The policy lets 2 units leave unaccounted so a keeper is paid. The counter never pays a fee; the policy does.",
+  "params": {
+    "noticePeriod": 10
+  },
+  "seed": {
+    "now": 30,
+    "channels": [
+      {
+        "consts": {
+          "tag": 1,
+          "certKey": 1,
+          "payer": {
+            "key": {
+              "k": 1
+            }
+          },
+          "payee": {
+            "script": {
+              "s": 20
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 0
+          }
+        },
+        "balance": 100
+      },
+      {
+        "consts": {
+          "tag": 2,
+          "certKey": 2,
+          "payer": {
+            "script": {
+              "s": 20
+            }
+          },
+          "payee": {
+            "key": {
+              "k": 3
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 0
+          }
+        },
+        "balance": 50
+      }
+    ],
+    "policies": [
+      [
+        20,
+        {
+          "destinations": [
+            2
+          ],
+          "carveOut": 2,
+          "minSweep": 10
+        }
+      ]
+    ],
+    "certs": [
+      {
+        "key": 1,
+        "tag": 1,
+        "spent": 40
+      }
+    ]
+  },
+  "steps": [
+    {
+      "who": "kay",
+      "say": "Kay draws 40 and funds 38 into Carol’s channel; 2 leave the accounting — her fee.",
+      "tx": {
+        "steps": [
+          [
+            1,
+            {
+              "draw": {
+                "n": 40,
+                "cert": {
+                  "key": 1,
+                  "tag": 1,
+                  "spent": 40
+                }
+              }
+            }
+          ],
+          [
+            2,
+            {
+              "fund": {
+                "n": 38
+              }
+            }
+          ]
+        ],
+        "keySigners": []
+      },
+      "expect": {
+        "ok": true,
+        "post": {
+          "1": {
+            "balance": 60,
+            "stage": {
+              "active": {
+                "drawn": 40
+              }
+            }
+          },
+          "2": {
+            "balance": 88,
+            "stage": {
+              "active": {
+                "drawn": 0
+              }
+            }
+          }
+        },
+        "exhibits": [
+          "constants_preserved",
+          "draw_bounded_by_cert",
+          "draw_no_premium",
+          "draw_requires_payee",
+          "drawn_monotone",
+          "exists_release_pos",
+          "fund_only_funds",
+          "hasTag_iff",
+          "min_sweep_enforced",
+          "no_serial_hop",
+          "nodupTags_cons",
+          "nodupTags_ne",
+          "payer_steps_require_payer",
+          "pinned_destination",
+          "policy_of_release",
+          "script_in_view",
+          "stepAll_ok_of_mem"
+        ]
+      }
+    }
+  ],
+  "forks": [
+    {
+      "id": "carve-0",
+      "at": -1,
+      "title": "The same transaction under carve-out 0",
+      "steps": [
+        {
+          "who": "bob",
+          "say": "Bob’s policy now pins every unit: carve-out 0.",
+          "policy": [
+            20,
+            {
+              "destinations": [
+                2
+              ],
+              "carveOut": 0,
+              "minSweep": 10
+            }
+          ]
+        },
+        {
+          "who": "kay",
+          "say": "Draw 40, fund 38: two units are uncovered, the policy fails, the draw is refused.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 40,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 40
+                    }
+                  }
+                }
+              ],
+              [
+                2,
+                {
+                  "fund": {
+                    "n": 38
+                  }
+                }
+              ]
+            ],
+            "keySigners": []
+          },
+          "expect": {
+            "ok": false,
+            "reason": "notAuthorised",
+            "exhibits": [
+              "exists_release_pos",
+              "hasTag_iff",
+              "nodupTags_cons",
+              "nodupTags_ne"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "short",
+      "at": -1,
+      "title": "One unit short",
+      "steps": [
+        {
+          "who": "kay",
+          "say": "Draw 40, fund 37 under carve-out 2: three units uncovered.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 40,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 40
+                    }
+                  }
+                }
+              ],
+              [
+                2,
+                {
+                  "fund": {
+                    "n": 37
+                  }
+                }
+              ]
+            ],
+            "keySigners": []
+          },
+          "expect": {
+            "ok": false,
+            "reason": "notAuthorised",
+            "exhibits": [
+              "exists_release_pos",
+              "hasTag_iff",
+              "nodupTags_cons",
+              "nodupTags_ne"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "atoms": [
+    "8.carve-out-2",
+    "8.coverage-bounded",
+    "8.pinned-theorem",
+    "8.draw-40-fund-38",
+    "8.two-leave",
+    "8.carve-0",
+    "8.fund-37",
+    "8.counter-never-pays",
+    "8.policy-does"
+  ]
+}

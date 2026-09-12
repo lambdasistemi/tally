@@ -1,0 +1,424 @@
+{
+  "story": 6,
+  "title": "The payee does not transact",
+  "goal": "Bob’s payee position is a script whose policy pins Carol’s channel as the destination. Kay, a keeper with no position anywhere, submits the sweep; no key signs.",
+  "params": {
+    "noticePeriod": 10
+  },
+  "seed": {
+    "now": 30,
+    "channels": [
+      {
+        "consts": {
+          "tag": 1,
+          "certKey": 1,
+          "payer": {
+            "key": {
+              "k": 1
+            }
+          },
+          "payee": {
+            "script": {
+              "s": 20
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 0
+          }
+        },
+        "balance": 100
+      },
+      {
+        "consts": {
+          "tag": 2,
+          "certKey": 2,
+          "payer": {
+            "script": {
+              "s": 20
+            }
+          },
+          "payee": {
+            "key": {
+              "k": 3
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 0
+          }
+        },
+        "balance": 50
+      }
+    ],
+    "policies": [
+      [
+        20,
+        {
+          "destinations": [
+            2
+          ],
+          "carveOut": 0,
+          "minSweep": 10
+        }
+      ]
+    ],
+    "certs": [
+      {
+        "key": 1,
+        "tag": 1,
+        "spent": 40
+      }
+    ]
+  },
+  "steps": [
+    {
+      "who": "kay",
+      "say": "Kay draws 40 from Alice’s channel into Carol’s. No key signs: Bob’s script is satisfied by its policy over the whole transaction — the 40 lands in the pinned destination and meets the minimum.",
+      "tx": {
+        "steps": [
+          [
+            1,
+            {
+              "draw": {
+                "n": 40,
+                "cert": {
+                  "key": 1,
+                  "tag": 1,
+                  "spent": 40
+                }
+              }
+            }
+          ],
+          [
+            2,
+            {
+              "fund": {
+                "n": 40
+              }
+            }
+          ]
+        ],
+        "keySigners": []
+      },
+      "expect": {
+        "ok": true,
+        "post": {
+          "1": {
+            "balance": 60,
+            "stage": {
+              "active": {
+                "drawn": 40
+              }
+            }
+          },
+          "2": {
+            "balance": 90,
+            "stage": {
+              "active": {
+                "drawn": 0
+              }
+            }
+          }
+        },
+        "exhibits": [
+          "constants_preserved",
+          "draw_bounded_by_cert",
+          "draw_no_premium",
+          "draw_requires_payee",
+          "drawn_monotone",
+          "exists_release_pos",
+          "fund_only_funds",
+          "hasTag_iff",
+          "min_sweep_enforced",
+          "no_serial_hop",
+          "nodupTags_cons",
+          "nodupTags_ne",
+          "payer_steps_require_payer",
+          "pinned_destination",
+          "policy_of_release",
+          "script_in_view",
+          "stepAll_ok_of_mem",
+          "sweep_accepted",
+          "sweep_needs_no_key"
+        ]
+      }
+    }
+  ],
+  "forks": [
+    {
+      "id": "not-pinned",
+      "at": -1,
+      "title": "Kay sweeps into her own receivable",
+      "steps": [
+        {
+          "who": "kay",
+          "say": "Bob also has a channel to Kay (tag 6), not in his policy’s destinations.",
+          "seed": {
+            "add": [
+              {
+                "consts": {
+                  "tag": 6,
+                  "certKey": 2,
+                  "payer": {
+                    "script": {
+                      "s": 20
+                    }
+                  },
+                  "payee": {
+                    "key": {
+                      "k": 4
+                    }
+                  },
+                  "noticePeriod": 10
+                },
+                "stage": {
+                  "active": {
+                    "drawn": 0
+                  }
+                },
+                "balance": 0
+              }
+            ]
+          }
+        },
+        {
+          "who": "kay",
+          "say": "The 40 would land in tag 6, which the policy does not pin: the policy fails, the script is not among the signers, the draw is refused.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 40,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 40
+                    }
+                  }
+                }
+              ],
+              [
+                6,
+                {
+                  "fund": {
+                    "n": 40
+                  }
+                }
+              ]
+            ],
+            "keySigners": []
+          },
+          "expect": {
+            "ok": false,
+            "reason": "notAuthorised",
+            "exhibits": [
+              "exists_release_pos",
+              "hasTag_iff",
+              "nodupTags_cons",
+              "nodupTags_ne"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "below-min",
+      "at": -1,
+      "title": "A dust sweep",
+      "steps": [
+        {
+          "who": "kay",
+          "say": "A draw of 5 is below the policy’s minimum sweep of 10.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 5,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 40
+                    }
+                  }
+                }
+              ],
+              [
+                2,
+                {
+                  "fund": {
+                    "n": 5
+                  }
+                }
+              ]
+            ],
+            "keySigners": []
+          },
+          "expect": {
+            "ok": false,
+            "reason": "notAuthorised",
+            "exhibits": [
+              "exists_release_pos",
+              "hasTag_iff",
+              "nodupTags_cons",
+              "nodupTags_ne"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "mallory",
+      "at": -1,
+      "title": "Mallory routes Alice’s money to her own supplier",
+      "steps": [
+        {
+          "who": "mallory",
+          "say": "Mallory has a channel to Carol (tag 7), empty.",
+          "seed": {
+            "add": [
+              {
+                "consts": {
+                  "tag": 7,
+                  "certKey": 5,
+                  "payer": {
+                    "key": {
+                      "k": 5
+                    }
+                  },
+                  "payee": {
+                    "key": {
+                      "k": 3
+                    }
+                  },
+                  "noticePeriod": 10
+                },
+                "stage": {
+                  "active": {
+                    "drawn": 0
+                  }
+                },
+                "balance": 0
+              }
+            ]
+          }
+        },
+        {
+          "who": "mallory",
+          "say": "She signs, and tries to draw Alice’s 40 into her own channel: tag 7 is not a destination of Bob’s policy.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 40,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 40
+                    }
+                  }
+                }
+              ],
+              [
+                7,
+                {
+                  "fund": {
+                    "n": 40
+                  }
+                }
+              ]
+            ],
+            "keySigners": [
+              5
+            ]
+          },
+          "expect": {
+            "ok": false,
+            "reason": "notAuthorised",
+            "exhibits": [
+              "exists_release_pos",
+              "hasTag_iff",
+              "nodupTags_cons",
+              "nodupTags_ne"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "donation",
+      "at": -1,
+      "title": "A bare donation into Bob’s payable",
+      "steps": [
+        {
+          "who": "kay",
+          "say": "Kay funds 30 into Bob’s channel to Carol with no draw and no key. The script releases nothing, so its policy holds: the Lean allows this today — a donation, which discharges nothing.",
+          "tx": {
+            "steps": [
+              [
+                2,
+                {
+                  "fund": {
+                    "n": 30
+                  }
+                }
+              ]
+            ],
+            "keySigners": []
+          },
+          "expect": {
+            "ok": true,
+            "post": {
+              "2": {
+                "balance": 80,
+                "stage": {
+                  "active": {
+                    "drawn": 0
+                  }
+                }
+              }
+            },
+            "exhibits": [
+              "constants_preserved",
+              "drawn_monotone",
+              "fund_only_funds",
+              "hasTag_iff",
+              "nodupTags_cons",
+              "payer_steps_require_payer",
+              "script_in_view",
+              "stepAll_ok_of_mem"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "atoms": [
+    "6.alice-payee-script",
+    "6.bob-payer-script",
+    "6.policy",
+    "6.kay-no-key",
+    "6.script-by-policy",
+    "6.no-key-theorem",
+    "6.pinned",
+    "6.min",
+    "6.kay-draws-40",
+    "6.no-key-signs",
+    "6.not-pinned",
+    "6.draw-5",
+    "6.mallory",
+    "6.donation-allowed",
+    "6.donation-discharges-nothing",
+    "6.recorded-permitted"
+  ]
+}

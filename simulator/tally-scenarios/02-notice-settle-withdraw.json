@@ -1,0 +1,328 @@
+{
+  "story": 2,
+  "title": "Notice, settle, withdraw",
+  "goal": "Alice is done; she gives notice. Bob makes his final draw during the notice period; Alice takes what is left. The payee’s only vigilance is to look once per notice period.",
+  "params": {
+    "noticePeriod": 10
+  },
+  "seed": {
+    "now": 95,
+    "channels": [
+      {
+        "consts": {
+          "tag": 1,
+          "certKey": 1,
+          "payer": {
+            "key": {
+              "k": 1
+            }
+          },
+          "payee": {
+            "key": {
+              "k": 2
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 70
+          }
+        },
+        "balance": 30
+      }
+    ],
+    "policies": [],
+    "certs": [
+      {
+        "key": 1,
+        "tag": 1,
+        "spent": 90
+      }
+    ]
+  },
+  "steps": [
+    {
+      "who": "time",
+      "say": "Slot 100.",
+      "slot": 100
+    },
+    {
+      "who": "alice",
+      "say": "Alice gives notice at upper bound 100: the notice ends at 110, the notice period past her transaction.",
+      "tx": {
+        "steps": [
+          [
+            1,
+            {
+              "notice": {
+                "noticeEnds": 110
+              }
+            }
+          ]
+        ],
+        "keySigners": [
+          1
+        ],
+        "lower": 100,
+        "upper": 100
+      },
+      "expect": {
+        "ok": true,
+        "post": {
+          "1": {
+            "balance": 30,
+            "stage": {
+              "underNotice": {
+                "drawn": 70,
+                "noticeEnds": 110
+              }
+            }
+          }
+        },
+        "exhibits": [
+          "constants_preserved",
+          "drawn_monotone",
+          "hasTag_iff",
+          "nodupTags_cons",
+          "notice_respects_period",
+          "payer_steps_require_payer",
+          "stepAll_ok_of_mem"
+        ]
+      }
+    },
+    {
+      "who": "bob",
+      "say": "Bob settles 20 against the 90 certificate: his final draw, and the channel is settled.",
+      "slot": 101,
+      "tx": {
+        "steps": [
+          [
+            1,
+            {
+              "settle": {
+                "n": 20,
+                "cert": {
+                  "key": 1,
+                  "tag": 1,
+                  "spent": 90
+                }
+              }
+            }
+          ]
+        ],
+        "keySigners": [
+          2
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "post": {
+          "1": {
+            "balance": 10,
+            "stage": "settled"
+          }
+        },
+        "exhibits": [
+          "constants_preserved",
+          "draw_requires_payee",
+          "hasTag_iff",
+          "nodupTags_cons",
+          "settle_bounded",
+          "stepAll_ok_of_mem"
+        ]
+      }
+    },
+    {
+      "who": "alice",
+      "say": "Alice withdraws the 10 that is left; the channel leaves the ledger.",
+      "slot": 102,
+      "tx": {
+        "steps": [
+          [
+            1,
+            "withdraw"
+          ]
+        ],
+        "keySigners": [
+          1
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "gone": [
+          1
+        ],
+        "exhibits": [
+          "hasTag_iff",
+          "nodupTags_cons",
+          "payer_steps_require_payer",
+          "stepAll_ok_of_mem",
+          "withdraw_only_after_settle"
+        ]
+      }
+    }
+  ],
+  "forks": [
+    {
+      "id": "short",
+      "at": 0,
+      "title": "A notice ending too soon",
+      "steps": [
+        {
+          "who": "alice",
+          "say": "Notice ending at 105: less than the notice period past the upper bound 100.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "notice": {
+                    "noticeEnds": 105
+                  }
+                }
+              ]
+            ],
+            "keySigners": [
+              1
+            ],
+            "lower": 100,
+            "upper": 100
+          },
+          "expect": {
+            "ok": false,
+            "reason": "noticeTooShort",
+            "exhibits": [
+              "hasTag_iff",
+              "nodupTags_cons"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "draw-under-notice",
+      "at": 1,
+      "title": "Bob draws while under notice",
+      "steps": [
+        {
+          "who": "bob",
+          "say": "A draw is an active-stage step; under notice the payee settles instead.",
+          "slot": 101,
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 10,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 90
+                    }
+                  }
+                }
+              ]
+            ],
+            "keySigners": [
+              2
+            ]
+          },
+          "expect": {
+            "ok": false,
+            "reason": "wrongStage",
+            "exhibits": [
+              "hasTag_iff",
+              "nodupTags_cons"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "withdraw-early",
+      "at": 1,
+      "title": "Alice withdraws before Bob settles",
+      "steps": [
+        {
+          "who": "alice",
+          "say": "Withdraw needs a settled channel; this one is under notice.",
+          "slot": 101,
+          "tx": {
+            "steps": [
+              [
+                1,
+                "withdraw"
+              ]
+            ],
+            "keySigners": [
+              1
+            ]
+          },
+          "expect": {
+            "ok": false,
+            "reason": "wrongStage",
+            "exhibits": [
+              "hasTag_iff",
+              "nodupTags_cons"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "reclaim-early",
+      "at": 1,
+      "title": "Alice reclaims before the notice ends",
+      "steps": [
+        {
+          "who": "alice",
+          "say": "At lower bound 105 the notice (ending 110) has not elapsed.",
+          "slot": 105,
+          "tx": {
+            "steps": [
+              [
+                1,
+                "reclaim"
+              ]
+            ],
+            "keySigners": [
+              1
+            ],
+            "lower": 105,
+            "upper": 105
+          },
+          "expect": {
+            "ok": false,
+            "reason": "noticeNotElapsed",
+            "exhibits": [
+              "hasTag_iff",
+              "nodupTags_cons"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "atoms": [
+    "2.channel-at-30-70",
+    "2.certified-90",
+    "2.notice-period",
+    "2.notice-theorem",
+    "2.settle-bounded",
+    "2.settle-leaves-settled",
+    "2.settle-theorem",
+    "2.withdraw-only-settled",
+    "2.withdraw-theorem",
+    "2.notice-at-100",
+    "2.settles-20",
+    "2.withdraws-10",
+    "2.notice-105",
+    "2.draw-under-notice",
+    "2.withdraw-before-settle",
+    "2.reclaim-105",
+    "2.reclaim-theorem",
+    "2.vigilance"
+  ]
+}

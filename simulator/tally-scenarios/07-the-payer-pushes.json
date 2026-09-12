@@ -1,0 +1,213 @@
+{
+  "story": 7,
+  "title": "The payer pushes",
+  "goal": "Alice wants Bob’s supply chain alive. She submits the sweep herself, pays the fee, and discharges what she already certified.",
+  "params": {
+    "noticePeriod": 10
+  },
+  "seed": {
+    "now": 30,
+    "channels": [
+      {
+        "consts": {
+          "tag": 1,
+          "certKey": 1,
+          "payer": {
+            "key": {
+              "k": 1
+            }
+          },
+          "payee": {
+            "script": {
+              "s": 20
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 0
+          }
+        },
+        "balance": 100
+      },
+      {
+        "consts": {
+          "tag": 2,
+          "certKey": 2,
+          "payer": {
+            "script": {
+              "s": 20
+            }
+          },
+          "payee": {
+            "key": {
+              "k": 3
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 0
+          }
+        },
+        "balance": 50
+      }
+    ],
+    "policies": [
+      [
+        20,
+        {
+          "destinations": [
+            2
+          ],
+          "carveOut": 0,
+          "minSweep": 10
+        }
+      ]
+    ],
+    "certs": [
+      {
+        "key": 1,
+        "tag": 1,
+        "spent": 40
+      }
+    ]
+  },
+  "steps": [
+    {
+      "who": "alice",
+      "say": "Alice builds and submits the same sweep: draw 40 from her own channel into Carol’s. Her fee is outside the model; the channel steps need no key at all.",
+      "tx": {
+        "steps": [
+          [
+            1,
+            {
+              "draw": {
+                "n": 40,
+                "cert": {
+                  "key": 1,
+                  "tag": 1,
+                  "spent": 40
+                }
+              }
+            }
+          ],
+          [
+            2,
+            {
+              "fund": {
+                "n": 40
+              }
+            }
+          ]
+        ],
+        "keySigners": []
+      },
+      "expect": {
+        "ok": true,
+        "post": {
+          "1": {
+            "balance": 60,
+            "stage": {
+              "active": {
+                "drawn": 40
+              }
+            }
+          },
+          "2": {
+            "balance": 90,
+            "stage": {
+              "active": {
+                "drawn": 0
+              }
+            }
+          }
+        },
+        "exhibits": [
+          "constants_preserved",
+          "draw_bounded_by_cert",
+          "draw_no_premium",
+          "draw_requires_payee",
+          "drawn_monotone",
+          "exists_release_pos",
+          "fund_only_funds",
+          "hasTag_iff",
+          "min_sweep_enforced",
+          "no_serial_hop",
+          "nodupTags_cons",
+          "nodupTags_ne",
+          "payer_steps_require_payer",
+          "pinned_destination",
+          "policy_of_release",
+          "script_in_view",
+          "stepAll_ok_of_mem",
+          "sweep_accepted",
+          "sweep_needs_no_key"
+        ]
+      }
+    }
+  ],
+  "forks": [
+    {
+      "id": "beyond",
+      "at": -1,
+      "title": "A push above the certified figure",
+      "steps": [
+        {
+          "who": "alice",
+          "say": "Alice pushes 50 against her 40 certificate: the counter would exceed the certified figure.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 50,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 40
+                    }
+                  }
+                }
+              ],
+              [
+                2,
+                {
+                  "fund": {
+                    "n": 50
+                  }
+                }
+              ]
+            ],
+            "keySigners": []
+          },
+          "expect": {
+            "ok": false,
+            "reason": "beyondCertified",
+            "exhibits": [
+              "exists_release_pos",
+              "hasTag_iff",
+              "nodupTags_cons",
+              "nodupTags_ne",
+              "script_in_view"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "atoms": [
+    "7.as-story-6",
+    "7.alice-submits",
+    "7.same-acceptance",
+    "7.counter-exact",
+    "7.draw-40-into-carols",
+    "7.wallet-fee",
+    "7.push-beyond",
+    "7.topping-up-capacity",
+    "7.pushing-discharges"
+  ]
+}

@@ -1,0 +1,428 @@
+{
+  "story": 1,
+  "title": "A channel pays as it goes",
+  "goal": "Alice funds a channel to Bob and certifies spend three times off-chain; Bob draws twice, whenever he likes. The counter is a meter reading: only the highest certificate matters.",
+  "params": {
+    "noticePeriod": 10
+  },
+  "seed": {
+    "now": 0,
+    "channels": [
+      {
+        "consts": {
+          "tag": 1,
+          "certKey": 1,
+          "payer": {
+            "key": {
+              "k": 1
+            }
+          },
+          "payee": {
+            "key": {
+              "k": 2
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 0
+          }
+        },
+        "balance": 100
+      }
+    ],
+    "policies": [],
+    "certs": []
+  },
+  "steps": [
+    {
+      "who": "alice",
+      "say": "Alice signs a spend certificate for 20 — a signature Bob keeps, not a transaction.",
+      "cert": {
+        "key": 1,
+        "tag": 1,
+        "spent": 20
+      }
+    },
+    {
+      "who": "alice",
+      "say": "Alice certifies 50. Bob now holds two certificates; the highest is the one that matters.",
+      "cert": {
+        "key": 1,
+        "tag": 1,
+        "spent": 50
+      }
+    },
+    {
+      "who": "bob",
+      "say": "Bob draws 40 against the 50 certificate, whenever he likes.",
+      "slot": 5,
+      "tx": {
+        "steps": [
+          [
+            1,
+            {
+              "draw": {
+                "n": 40,
+                "cert": {
+                  "key": 1,
+                  "tag": 1,
+                  "spent": 50
+                }
+              }
+            }
+          ]
+        ],
+        "keySigners": [
+          2
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "post": {
+          "1": {
+            "balance": 60,
+            "stage": {
+              "active": {
+                "drawn": 40
+              }
+            }
+          }
+        },
+        "exhibits": [
+          "constants_preserved",
+          "draw_bounded_by_cert",
+          "draw_no_premium",
+          "draw_requires_payee",
+          "drawn_monotone",
+          "hasTag_iff",
+          "key_payee_needs_key",
+          "nodupTags_cons",
+          "stepAll_ok_of_mem"
+        ]
+      }
+    },
+    {
+      "who": "alice",
+      "say": "Alice certifies 70.",
+      "cert": {
+        "key": 1,
+        "tag": 1,
+        "spent": 70
+      }
+    },
+    {
+      "who": "bob",
+      "say": "Bob draws 30 against the 70 certificate: the counter reads 70, the balance 30.",
+      "slot": 9,
+      "tx": {
+        "steps": [
+          [
+            1,
+            {
+              "draw": {
+                "n": 30,
+                "cert": {
+                  "key": 1,
+                  "tag": 1,
+                  "spent": 70
+                }
+              }
+            }
+          ]
+        ],
+        "keySigners": [
+          2
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "post": {
+          "1": {
+            "balance": 30,
+            "stage": {
+              "active": {
+                "drawn": 70
+              }
+            }
+          }
+        },
+        "exhibits": [
+          "constants_preserved",
+          "draw_bounded_by_cert",
+          "draw_no_premium",
+          "draw_requires_payee",
+          "drawn_monotone",
+          "hasTag_iff",
+          "key_payee_needs_key",
+          "nodupTags_cons",
+          "stepAll_ok_of_mem"
+        ]
+      }
+    }
+  ],
+  "forks": [
+    {
+      "id": "stale",
+      "at": 4,
+      "title": "Bob presents a stale certificate after drawing 70",
+      "steps": [
+        {
+          "who": "bob",
+          "say": "Bob presents the 50 certificate for a draw of nothing. The counter reads 70: a certificate below the counter admits no draw at all, not even zero — the Lean refuses it, it does not accept it for nothing.",
+          "slot": 10,
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 0,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 50
+                    }
+                  }
+                }
+              ]
+            ],
+            "keySigners": [
+              2
+            ]
+          },
+          "expect": {
+            "ok": false,
+            "reason": "beyondCertified",
+            "exhibits": [
+              "hasTag_iff",
+              "nodupTags_cons"
+            ]
+          }
+        },
+        {
+          "who": "bob",
+          "say": "Bob presents the 70 certificate again, for a draw of nothing: exactly at the counter it is accepted, and nothing moves.",
+          "slot": 10,
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 0,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 70
+                    }
+                  }
+                }
+              ]
+            ],
+            "keySigners": [
+              2
+            ]
+          },
+          "expect": {
+            "ok": true,
+            "post": {
+              "1": {
+                "balance": 30,
+                "stage": {
+                  "active": {
+                    "drawn": 70
+                  }
+                }
+              }
+            },
+            "exhibits": [
+              "constants_preserved",
+              "draw_bounded_by_cert",
+              "draw_no_premium",
+              "draw_requires_payee",
+              "drawn_monotone",
+              "hasTag_iff",
+              "key_payee_needs_key",
+              "nodupTags_cons",
+              "stale_cert_moves_nothing",
+              "stepAll_ok_of_mem"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "beyond",
+      "at": 3,
+      "title": "Bob asks for one unit more than certified",
+      "steps": [
+        {
+          "who": "bob",
+          "say": "At counter 40 the 70 certificate admits 30 more; Bob asks for 31.",
+          "slot": 9,
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 31,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 70
+                    }
+                  }
+                }
+              ]
+            ],
+            "keySigners": [
+              2
+            ]
+          },
+          "expect": {
+            "ok": false,
+            "reason": "beyondCertified",
+            "exhibits": [
+              "hasTag_iff",
+              "nodupTags_cons"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "wrong-tag",
+      "at": 4,
+      "title": "Mallory replays Alice’s certificate on another channel",
+      "steps": [
+        {
+          "who": "alice",
+          "say": "Alice also has a channel to Carol (tag 5), funded with 100.",
+          "seed": {
+            "add": [
+              {
+                "consts": {
+                  "tag": 5,
+                  "certKey": 1,
+                  "payer": {
+                    "key": {
+                      "k": 1
+                    }
+                  },
+                  "payee": {
+                    "key": {
+                      "k": 3
+                    }
+                  },
+                  "noticePeriod": 10
+                },
+                "stage": {
+                  "active": {
+                    "drawn": 0
+                  }
+                },
+                "balance": 100
+              }
+            ]
+          }
+        },
+        {
+          "who": "mallory",
+          "say": "Mallory presents the tag-1 certificate for 70 against the tag-5 channel. The tag is checked before anything else — before who signed.",
+          "slot": 10,
+          "tx": {
+            "steps": [
+              [
+                5,
+                {
+                  "draw": {
+                    "n": 70,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 70
+                    }
+                  }
+                }
+              ]
+            ],
+            "keySigners": [
+              5
+            ]
+          },
+          "expect": {
+            "ok": false,
+            "reason": "certMismatch",
+            "exhibits": [
+              "cert_wrong_tag_refused",
+              "hasTag_iff",
+              "nodupTags_cons"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "unsigned",
+      "at": 3,
+      "title": "Bob draws without his key",
+      "steps": [
+        {
+          "who": "bob",
+          "say": "The transaction carries the 70 certificate but no signature by Bob.",
+          "slot": 9,
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 30,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 70
+                    }
+                  }
+                }
+              ]
+            ],
+            "keySigners": []
+          },
+          "expect": {
+            "ok": false,
+            "reason": "notAuthorised",
+            "exhibits": [
+              "hasTag_iff",
+              "nodupTags_cons"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "atoms": [
+    "1.alice-locks-100",
+    "1.bob-is-payee",
+    "1.both-are-keys",
+    "1.cert-binds",
+    "1.up-to-certified",
+    "1.counter-advances",
+    "1.constants-never-change",
+    "1.certs-cost-no-tx",
+    "1.draws-40",
+    "1.then-30",
+    "1.stale-draws-nothing",
+    "1.stale-theorem",
+    "1.draw-31-beyond",
+    "1.wrong-tag-refused",
+    "1.wrong-tag-theorem",
+    "1.unsigned-draw",
+    "1.unsigned-theorem",
+    "1.meter-reading",
+    "1.highest-cert"
+  ]
+}

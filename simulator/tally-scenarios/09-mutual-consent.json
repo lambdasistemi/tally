@@ -1,0 +1,236 @@
+{
+  "story": 9,
+  "title": "Mutual consent",
+  "goal": "Both sign; the channel can become anything, at once. The machine only constrains unilateral moves.",
+  "params": {
+    "noticePeriod": 10
+  },
+  "seed": {
+    "now": 20,
+    "channels": [
+      {
+        "consts": {
+          "tag": 1,
+          "certKey": 1,
+          "payer": {
+            "key": {
+              "k": 1
+            }
+          },
+          "payee": {
+            "key": {
+              "k": 2
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 40
+          }
+        },
+        "balance": 60
+      }
+    ],
+    "policies": [],
+    "certs": [
+      {
+        "key": 1,
+        "tag": 1,
+        "spent": 70
+      }
+    ]
+  },
+  "steps": [
+    {
+      "who": "alice",
+      "say": "Alice and Bob both sign: the channel is re-pointed to Carol as payee and its balance halved to 30, in one step, with no further check.",
+      "tx": {
+        "steps": [
+          [
+            1,
+            {
+              "mutual": {
+                "next": {
+                  "consts": {
+                    "tag": 1,
+                    "certKey": 1,
+                    "payer": {
+                      "key": {
+                        "k": 1
+                      }
+                    },
+                    "payee": {
+                      "key": {
+                        "k": 3
+                      }
+                    },
+                    "noticePeriod": 10
+                  },
+                  "stage": {
+                    "active": {
+                      "drawn": 40
+                    }
+                  },
+                  "balance": 30
+                }
+              }
+            }
+          ]
+        ],
+        "keySigners": [
+          1,
+          2
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "post": {
+          "1": {
+            "balance": 30,
+            "stage": {
+              "active": {
+                "drawn": 40
+              }
+            },
+            "consts": {
+              "tag": 1,
+              "certKey": 1,
+              "payer": {
+                "key": {
+                  "k": 1
+                }
+              },
+              "payee": {
+                "key": {
+                  "k": 3
+                }
+              },
+              "noticePeriod": 10
+            }
+          }
+        },
+        "exhibits": [
+          "hasTag_iff",
+          "mutual_requires_both",
+          "nodupTags_cons",
+          "stepAll_ok_of_mem"
+        ]
+      }
+    },
+    {
+      "who": "alice",
+      "say": "Alice and Carol — now the two parties — end it instantly.",
+      "tx": {
+        "steps": [
+          [
+            1,
+            {
+              "mutual": {
+                "next": null
+              }
+            }
+          ]
+        ],
+        "keySigners": [
+          1,
+          3
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "gone": [
+          1
+        ],
+        "exhibits": [
+          "hasTag_iff",
+          "mutual_requires_both",
+          "nodupTags_cons",
+          "stepAll_ok_of_mem"
+        ]
+      }
+    }
+  ],
+  "forks": [
+    {
+      "id": "alice-alone",
+      "at": -1,
+      "title": "Alice alone",
+      "steps": [
+        {
+          "who": "alice",
+          "say": "One signature is not consent.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "mutual": {
+                    "next": null
+                  }
+                }
+              ]
+            ],
+            "keySigners": [
+              1
+            ]
+          },
+          "expect": {
+            "ok": false,
+            "reason": "notAuthorised",
+            "exhibits": [
+              "hasTag_iff",
+              "nodupTags_cons"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bob-alone",
+      "at": -1,
+      "title": "Bob alone",
+      "steps": [
+        {
+          "who": "bob",
+          "say": "Nor is the other.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "mutual": {
+                    "next": null
+                  }
+                }
+              ]
+            ],
+            "keySigners": [
+              2
+            ]
+          },
+          "expect": {
+            "ok": false,
+            "reason": "notAuthorised",
+            "exhibits": [
+              "hasTag_iff",
+              "nodupTags_cons"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "atoms": [
+    "9.both-keys",
+    "9.requires-both",
+    "9.mutual-theorem",
+    "9.nothing-else",
+    "9.re-point",
+    "9.end-instantly",
+    "9.alice-alone",
+    "9.bob-alone",
+    "9.nothing-impossible",
+    "9.unilateral"
+  ]
+}
