@@ -31,7 +31,7 @@
       "pause": 400
     },
     {
-      "text": "The chain checks that what the script's channels release is covered by what lands in its destinations plus the carve-out..",
+      "text": "The chain checks that what the script's channels release is covered by what lands in its destination plus the carve-out..",
       "pause": 300
     },
     {
@@ -49,15 +49,15 @@
       "pause": 500
     },
     {
-      "text": "Bob's payee position is a script whose policy pins Carol's channel as the only destination, with a minimum sweep of 10. Kay, who holds no position anywhere, submits the sweep: 40 drawn from Alice's channel, 40 funded into Carol's. No key signs.",
+      "text": "Bob's payee position is a script whose policy pins Carol's channel — by its full identity, not just its tag — as the only destination, with a minimum sweep of 10. Kay, who holds no position anywhere, submits the sweep: 40 drawn from Alice's channel, 40 funded into Carol's. No key signs.",
       "pause": 400
     },
     {
-      "text": "The chain checks that the script is satisfied by its policy over the whole transaction — what its channels release lands in its destinations, and a non-zero draw meets the minimum..",
+      "text": "The chain checks that the script is satisfied by its policy over the whole transaction — what its channels release, and the balance that actually leaves them, lands in its destination, and a non-zero draw meets the minimum..",
       "pause": 300
     },
     {
-      "text": "Refused: a fund landing anywhere but Carol's channel is notAuthorised; a draw of 5 is notAuthorised; Mallory drawing Alice's channel into her own is notAuthorised..",
+      "text": "Refused: a fund landing anywhere but Carol's channel is notAuthorised; a draw of 5 is notAuthorised; Mallory drawing Alice's channel into her own is notAuthorised; Mallory sweeping into an impostor channel that carries Carol's tag but her own certificate key is notAuthorised, because the destination is the channel's full identity..",
       "pause": 300
     },
     {
@@ -65,10 +65,6 @@
       "pause": 300
     }
   ],
-  "_source": {
-    "file": "stories.md",
-    "sha256": "166e3dc06c2ba78d58f30854d46cab6bef38d613b559d80a43024619322d535d"
-  },
   "topping-up": [
     {
       "text": "Topping up.",
@@ -83,7 +79,7 @@
       "pause": 300
     },
     {
-      "text": "Refused: a fund of 0 is zeroAmount; Bob funding is notAuthorised..",
+      "text": "Refused: a fund of 0 is zeroAmount; Bob funding is notAuthorised; a draw the certificate admits but the balance cannot cover is insufficientBalance..",
       "pause": 300
     },
     {
@@ -127,15 +123,15 @@
       "pause": 400
     },
     {
-      "text": "The chain checks both credentials, and nothing else..",
+      "text": "The chain checks both participants' keys, and nothing else. A script never consents: Bob-as-a-script cannot be mutual-ed out of a channel by Alice alone..",
       "pause": 300
     },
     {
-      "text": "Refused: either alone is notAuthorised..",
+      "text": "Refused: either alone is notAuthorised; a mutual against a script position is notAuthorised; a mutual inside a batch with another channel is mutualNotSolo..",
       "pause": 300
     },
     {
-      "text": "Shows: nothing is impossible bilaterally. The machine constrains only unilateral moves..",
+      "text": "Shows: nothing is impossible bilaterally, between keys. The machine constrains only unilateral moves..",
       "pause": 300
     }
   ],
@@ -175,7 +171,7 @@
       "pause": 300
     },
     {
-      "text": "Refused: Bob presenting the 50 certificate after drawing 70 draws nothing (a stale certificate moves nothing); a draw of 31 against the 70 certificate is beyondCertified; Mallory presenting Alice's certificate against a channel with another tag is certMismatch; Bob without his key is notAuthorised..",
+      "text": "Refused: Bob presenting the 50 certificate after drawing 70 is beyondCertified — a certificate below the counter admits no draw at all — and re-presenting the 70 certificate draws nothing (a stale certificate moves nothing); a draw of 31 against the 70 certificate is beyondCertified; a certificate signed by the wrong key, or presented against a channel with another tag, is certMismatch; Bob without his key is notAuthorised..",
       "pause": 300
     },
     {
@@ -230,5 +226,9 @@
       "text": "Shows: the payee's only vigilance is to look at the chain once per notice period..",
       "pause": 300
     }
-  ]
+  ],
+  "_source": {
+    "file": "stories.md",
+    "sha256": "52946150f736e1bd4d206a7bd58fb60f4c9794f121bfa50b770a5d8c36ba0945"
+  }
 }

@@ -8,4 +8,4 @@ package tally where
 
 @[default_target]
 lean_lib Tally where
-  roots := #[`Tally.Channel, `Tally.ChannelGoals]
+  roots := #[`Tally.Channel, `Tally.ChannelGoals, `Tally.ChannelInversions]

@@ -49,12 +49,12 @@
       "pause": 500
     },
     {
-      "text": "A design study, Lean-governed. Twenty theorems are proved (lake build green, zero sorry, standard axioms only). No independent statement audit and no mutation campaign has run yet; the theorem register says so per row. There is no on-chain code and none is planned in this slice.",
+      "text": "A design study, Lean-governed. Twenty-three theorems and eight accepting inversions are proved (lake build green, zero sorry, standard axioms only). One independent audit ran on the first candidate and returned eight findings, all repaired in the current model; the repaired candidate has not been re-audited yet — the theorem register says so. There is no on-chain code and none is planned in this slice.",
       "pause": 400
     }
   ],
   "_source": {
     "file": "index.md",
-    "sha256": "f3be892261983c21a6da22b4be736373066fde88e982d87b4deba0af1e26315a"
+    "sha256": "32e84c9f0519672e8c25e69f2ec834890e162f12524a926eba36a5e8b9db03c3"
   }
 }

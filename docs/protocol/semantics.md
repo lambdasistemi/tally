@@ -35,7 +35,7 @@ classDiagram
         script(s)
     }
     class Policy {
-        destinations : List Tag
+        destination : Constants
         carveOut : Amount
         minSweep : Amount
     }
@@ -62,7 +62,7 @@ classDiagram
 :   Who may authorise a step. A `key` is satisfied by a signature in the transaction. A `script` is satisfied when its policy holds over the whole transaction, checked once.
 
 **Policy**
-:   What satisfies a script payee: the `destinations` its proceeds may be funded into, the `carveOut` that may leave unaccounted, and the `minSweep` a non-zero draw must reach.
+:   What satisfies a script payee: the one `destination` its proceeds must be funded into — a channel named by its full constants, whose payer is the script itself — the `carveOut` that may leave unaccounted, and the `minSweep` a non-zero draw must reach. A tag alone would let an impostor channel with the same tag collect, and would let one fund satisfy two policies.
 
 ## The steps
 
@@ -74,21 +74,21 @@ classDiagram
 | `settle n cert` | payee | underNotice d | settled, balance − n | cert binds; d + n ≤ spent; n ≤ balance |
 | `withdraw` | payer | settled | off the ledger | — |
 | `reclaim` | payer | underNotice _ t | off the ledger | t ≤ lower |
-| `mutual next` | both | any | `next`, anything | — |
+| `mutual next` | both, by key | any | `next`, anything | both participants key-signed; a script never consents; the only channel step of its transaction |
 
-`lower` and `upper` are the transaction's validity bounds. Every refusal has a name — `wrongStage`, `notAuthorised`, `zeroAmount`, `certMismatch`, `beyondCertified`, `insufficientBalance`, `noticeTooShort`, `noticeNotElapsed`, `duplicateChannel` — and the simulator reports it.
+`lower` and `upper` are the transaction's validity bounds. Every refusal has a name — `wrongStage`, `notAuthorised`, `zeroAmount`, `certMismatch`, `beyondCertified`, `insufficientBalance`, `noticeTooShort`, `noticeNotElapsed`, `duplicateChannel`, `mutualNotSolo` — and the simulator reports it. Each step's exact acceptance condition is an `iff` theorem in `ChannelInversions.lean`.
 
 ## Transactions
 
-A transaction steps many channels at once, each at most once. Every step sees the same **view**: the keys that signed, plus every script mentioned by a stepped channel whose policy holds. For a script `s`, the policy holds when
+A transaction steps many channels at once, each at most once, and a mutual only as the sole channel step. Every step sees the same **view**: the keys that signed, plus every script mentioned by a stepped channel whose policy holds. For a script `s`, the policy holds when
 
 ```
-drawnFrom s tx ≤ fundedInto (policy s) tx + carveOut
+drawnFrom s tx ≤ fundedInto s (policy s) tx + carveOut
 and (drawnFrom s tx = 0 or minSweep ≤ drawnFrom s tx)
 ```
 
-where `drawnFrom` sums the draws and settles from channels whose payee is `s`, and `fundedInto` sums the funds into channels whose tag is among the policy's destinations.
+where `drawnFrom` sums the draws and settles from channels whose payee is `s`, and `fundedInto` sums the funds into the policy's destination channel — the channel whose constants equal the policy's `destination` and whose payer is `s`. The balance that actually leaves `s`'s channels equals `drawnFrom` on every accepted transaction (*what leaves is what is counted*).
 
 ## What is not modelled
 
-Signature verification (a certificate is evidence), the currency (one abstract unit per channel; subbit's channels are mono-asset), the min-utxo floor on ada channels, transaction fees, and the Defer/Main batching mechanics. Where withdrawn and reclaimed value goes is fixed by the validator, not the model: to the payer.
+Signature verification (a certificate is evidence), the currency (one abstract unit per channel; subbit's channels are mono-asset), the min-utxo floor on ada channels, transaction fees, the Defer/Main batching mechanics beyond the solo-mutual rule, policy provenance (that a policy was read from the payee's NFT-carried datum is the payee's scripts' business), and the unsecured tranche above the balance. Where withdrawn and reclaimed value goes is fixed by the validator, not the model: to the payer. The model is a restriction of subbit's validator: notice keeps the balance fixed where subbit allows an increase, amounts are natural numbers where subbit's arithmetic is signed, and a mutual is refused inside a batch where subbit requires a solo input.

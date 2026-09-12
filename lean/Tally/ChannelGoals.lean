@@ -24,7 +24,7 @@ macro "accept" h:ident : tactic =>
 /-- `omega` after exposing the `Nat` behind the domain aliases, which `omega`
 does not unfold on its own. -/
 macro "omega'" : tactic =>
-  `(tactic| ((try simp only [Amount, Time, Tag, Key, ScriptId] at *); omega))
+  `(tactic| ((try simp only [Amount, Time, Tag, Key, ScriptId] at *) <;> omega))
 
 /-- The counter of a staged channel, if it has one. -/
 def drawnOf : Stage → Option Amount
@@ -90,6 +90,13 @@ theorem cert_wrong_tag_refused (v : StepView) (c : Channel) (n d : Amount) (cert
     stepFn v c (.draw n cert) = .error .certMismatch := by
   simp [stepFn, hd, SpendCert.binds, ht]
 
+/-- T22. **A certificate binds one key.** The wrong certificate key is refused
+before anything else is looked at (D-003, subbit `auth.md`). -/
+theorem cert_wrong_key_refused (v : StepView) (c : Channel) (n d : Amount) (cert : SpendCert)
+    (hd : c.stage = .active d) (hk : cert.key ≠ c.consts.certKey) :
+    stepFn v c (.draw n cert) = .error .certMismatch := by
+  simp [stepFn, hd, SpendCert.binds, hk]
+
 /-- T6. **Constants are preserved** by every continuing non-mutual step. -/
 theorem constants_preserved (v : StepView) (c c' : Channel) (st : Step)
     (h : stepFn v c st = .ok (some c'))
@@ -142,13 +149,35 @@ theorem payer_steps_require_payer (v : StepView) (c : Channel) (st : Step) (r : 
   rcases hst with ⟨n, rfl⟩ | ⟨t, rfl⟩ | rfl | rfl
   all_goals (simp only [stepFn] at h; split_steps h; assumption)
 
+/-- A key-signed credential is a key among the signers. -/
+theorem keySigned_iff (v : StepView) (cr : Credential) :
+    keySigned v cr ↔ ∃ k, cr = .key k ∧ Credential.key k ∈ v.signers := by
+  cases cr with
+  | key k => simp [keySigned]
+  | script s => simp [keySigned]
+
 /-- T11. **Mutual needs both.** -/
 theorem mutual_requires_both (v : StepView) (c : Channel) (next r : Option Channel)
     (h : stepFn v c (.mutual next) = .ok r) :
     c.consts.payer ∈ v.signers ∧ c.consts.payee ∈ v.signers := by
   simp only [stepFn] at h
   split_steps h
-  assumption
+  rename_i hk
+  obtain ⟨k, hk1, hm1⟩ := (keySigned_iff v _).mp hk.1
+  obtain ⟨k', hk2, hm2⟩ := (keySigned_iff v _).mp hk.2
+  exact ⟨hk1 ▸ hm1, hk2 ▸ hm2⟩
+
+/-- T24. **Mutual is by keys only.** An accepted mutual has a key on both
+sides: a script credential never consents to a rewrite (D-016). -/
+theorem mutual_key_only (v : StepView) (c : Channel) (next r : Option Channel)
+    (h : stepFn v c (.mutual next) = .ok r) :
+    (∃ k, c.consts.payer = .key k) ∧ (∃ k', c.consts.payee = .key k') := by
+  simp only [stepFn] at h
+  split_steps h
+  rename_i hk
+  obtain ⟨k, hk1, -⟩ := (keySigned_iff v _).mp hk.1
+  obtain ⟨k', hk2, -⟩ := (keySigned_iff v _).mp hk.2
+  exact ⟨⟨k, hk1⟩, ⟨k', hk2⟩⟩
 
 /-! ## Notice period -/
 
@@ -205,9 +234,7 @@ theorem sweep_accepted (env : Env) (tx : Tx) (a b : Channel) (n da db : Amount)
     txFn env tx
       = .ok [some { a with stage := .active (da + n), balance := a.balance - n },
              some { b with balance := b.balance + n }] := by
-  have hnd : nodupTags ([(a, .draw n cert), (b, .fund n)].map tagOf) = true := by
-    have hne : (a.consts.tag == b.consts.tag) = false := beq_eq_false_iff_ne.mpr htag
-    simp [nodupTags, tagOf, hasTag, hne]
+  have hne : (a.consts.tag == b.consts.tag) = false := beq_eq_false_iff_ne.mpr htag
   have h1 : stepFn (view env tx) a (.draw n cert)
       = .ok (some { a with stage := .active (da + n), balance := a.balance - n }) := by
     simp [stepFn, ha, hcert, hsa, Nat.not_lt.mpr hspent, Nat.not_lt.mpr hbal]
@@ -215,7 +242,8 @@ theorem sweep_accepted (env : Env) (tx : Tx) (a b : Channel) (n da db : Amount)
       = .ok (some { b with balance := b.balance + n }) := by
     simp [stepFn, hb, hsb, Nat.pos_iff_ne_zero.mp hpos]
   unfold txFn
-  rw [hsteps, if_pos hnd]
+  rw [hsteps]
+  rw [if_neg (by simp [nodupTags, tagOf, hasTag, hne]), if_neg (by simp [hasMutual, isMutual])]
   simp [stepAll, h1, h2]
 
 /-- T14. **The payee does not transact.** With a script payee and a script
@@ -229,14 +257,15 @@ theorem sweep_needs_no_key (env : Env) (tx : Tx) (s : ScriptId) (a b : Channel)
     (ha : a.stage = .active da) (hpa : a.consts.payee = .script s)
     (hcert : cert.binds a.consts) (hspent : da + n ≤ cert.spent) (hbal : n ≤ a.balance)
     (hb : b.stage = .active db) (hpb : b.consts.payer = .script s)
-    (hdest : b.consts.tag ∈ (env.policy s).destinations)
+    (hdest : b.consts = (env.policy s).destination)
     (hmin : (env.policy s).minSweep ≤ n) (hpos : 0 < n)
     (htag : a.consts.tag ≠ b.consts.tag) :
     txFn env tx
       = .ok [some { a with stage := .active (da + n), balance := a.balance - n },
              some { b with balance := b.balance + n }] := by
   have hpol : policyHolds env tx s = true := by
-    simp [policyHolds, drawnFrom, fundedInto, hsteps, releasedBy, landedIn, hpa, hdest, hmin]
+    have hdp : (env.policy s).destination.payer = .script s := hdest ▸ hpb
+    simp [policyHolds, drawnFrom, fundedInto, hsteps, releasedBy, landedIn, hpa, hdest, hdp, hmin]
   have hmem : s ∈ scriptsMentioned tx := by
     simp [scriptsMentioned, hsteps, hpa, hpb]
   have hsig := script_in_view env tx s hmem hpol
@@ -317,26 +346,106 @@ theorem policy_of_release (env : Env) (tx : Tx) (s : ScriptId) (x : Channel × S
   · exact absurd hk (by simp)
   · cases hs; exact hpol
 
+/-- An accepted transaction's batch was accepted under the shared view. -/
+theorem stepAll_of_txFn (env : Env) (tx : Tx) (r : List (Option Channel))
+    (h : txFn env tx = .ok r) : stepAll (view env tx) tx.steps = .ok r := by
+  unfold txFn at h
+  split_steps h
+  exact h
+
 /-- T15. **Pinned destination.** In an accepted transaction, what a script
-payee's channels release is covered by what lands in its destinations plus the
+payee's channels release is covered by what lands in its destination plus the
 carve-out; with `carveOut = 0` every unit is pinned (D-006, D-008). -/
 theorem pinned_destination (env : Env) (tx : Tx) (s : ScriptId) (r : List (Option Channel))
     (h : txFn env tx = .ok r) (hdraw : 0 < drawnFrom s tx) :
-    drawnFrom s tx ≤ fundedInto (env.policy s) tx + (env.policy s).carveOut := by
-  unfold txFn at h
-  split_steps h
+    drawnFrom s tx ≤ fundedInto s (env.policy s) tx + (env.policy s).carveOut := by
+  have h := stepAll_of_txFn env tx r h
   obtain ⟨x, hx, hpos⟩ := exists_release_pos s tx.steps hdraw
   have hpol := policy_of_release env tx s x hpos (stepAll_ok_of_mem _ _ _ h x hx)
   simp only [policyHolds, Bool.and_eq_true, decide_eq_true_eq] at hpol
   exact hpol.1
+
+/-- What one accepted step actually took out of a channel whose payee is
+script `s`: the balance drop of its continuing output. A terminal step returns
+the remainder to the payer and takes nothing for the payee. -/
+def released (s : ScriptId) : Channel × Step → Option Channel → Amount
+  | (c, _), some c' => if c.consts.payee = .script s then c.balance - c'.balance else 0
+  | _, none => 0
+
+/-- The balance drops of a batch, step by step against its results. -/
+def releasedAll (s : ScriptId) : List (Channel × Step) → List (Option Channel) → Amount
+  | x :: xs, r :: rs => released s x r + releasedAll s xs rs
+  | _, _ => 0
+
+/-- For an accepted step, the balance that left a script payee's channel is
+exactly what the policy counts as released. -/
+theorem released_eq_releasedBy (v : StepView) (s : ScriptId) (c : Channel) (st : Step)
+    (r : Option Channel) (h : stepFn v c st = .ok r) :
+    released s (c, st) r = releasedBy s (c, st) := by
+  cases st with
+  | fund n =>
+    simp only [stepFn] at h; split_steps h; accept h
+    simp [released, releasedBy]
+  | draw n cert =>
+    simp only [stepFn] at h; split_steps h; accept h
+    simp only [released, releasedBy]
+    (try split)
+    all_goals omega'
+  | notice t =>
+    simp only [stepFn] at h; split_steps h; accept h
+    simp [released, releasedBy]
+  | settle n cert =>
+    simp only [stepFn] at h; split_steps h; accept h
+    simp only [released, releasedBy]
+    (try split)
+    all_goals omega'
+  | withdraw =>
+    simp only [stepFn] at h; split_steps h; subst h
+    simp [released, releasedBy]
+  | reclaim =>
+    simp only [stepFn] at h; split_steps h; subst h
+    simp [released, releasedBy]
+  | «mutual» next =>
+    have hk := mutual_key_only v c next r h
+    obtain ⟨-, k', hk'⟩ := hk
+    cases r with
+    | none => simp [released, releasedBy]
+    | some c' => simp [released, releasedBy, hk']
+
+/-- Over an accepted batch, the balance drops sum to the policy's releases. -/
+theorem releasedAll_eq_drawn (v : StepView) (s : ScriptId) (l : List (Channel × Step))
+    (r : List (Option Channel)) (h : stepAll v l = .ok r) :
+    releasedAll s l r = (l.map (releasedBy s)).sum := by
+  induction l generalizing r with
+  | nil => simp only [stepAll] at h; cases h; simp [releasedAll]
+  | cons hd tl ih =>
+    obtain ⟨c, st⟩ := hd
+    simp only [stepAll] at h
+    split_steps h
+    subst h
+    simp only [releasedAll, List.map_cons, List.sum_cons]
+    rw [released_eq_releasedBy v s c st _ (by assumption), ih _ (by assumption)]
+
+/-- T23. **What leaves is what is counted.** In an accepted transaction the
+balance that actually left a script payee's channels is covered by what landed
+in its destination plus the carve-out — the effect-level form of T15, which a
+release accounting that ignored a step kind could not satisfy (F08/M27). -/
+theorem script_release_bounded (env : Env) (tx : Tx) (s : ScriptId) (r : List (Option Channel))
+    (h : txFn env tx = .ok r) (hpos : 0 < releasedAll s tx.steps r) :
+    releasedAll s tx.steps r ≤ fundedInto s (env.policy s) tx + (env.policy s).carveOut := by
+  have hs := stepAll_of_txFn env tx r h
+  have heq := releasedAll_eq_drawn (view env tx) s tx.steps r hs
+  have hdraw : 0 < drawnFrom s tx := by unfold drawnFrom; omega'
+  have := pinned_destination env tx s r h hdraw
+  unfold drawnFrom at this
+  omega'
 
 /-- T20. **Minimum sweep.** A non-zero draw through a script payee meets the
 policy's minimum, so dust sweeps cannot churn the payee's channels. -/
 theorem min_sweep_enforced (env : Env) (tx : Tx) (s : ScriptId) (r : List (Option Channel))
     (h : txFn env tx = .ok r) (hdraw : 0 < drawnFrom s tx) :
     (env.policy s).minSweep ≤ drawnFrom s tx := by
-  unfold txFn at h
-  split_steps h
+  have h := stepAll_of_txFn env tx r h
   obtain ⟨x, hx, hpos⟩ := exists_release_pos s tx.steps hdraw
   have hpol := policy_of_release env tx s x hpos (stepAll_ok_of_mem _ _ _ h x hx)
   simp only [policyHolds, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hpol
@@ -381,7 +490,8 @@ theorem no_serial_hop (env : Env) (tx : Tx) (r : List (Option Channel))
     c.consts.tag ≠ c'.consts.tag := by
   unfold txFn at h
   split_steps h
-  exact nodupTags_ne tx.steps (by assumption) _ _ h1 h2 (by simp)
+  rename_i hnd _
+  exact nodupTags_ne tx.steps (by simpa using hnd) _ _ h1 h2 (by simp)
 
 /-- T17. **A key payee still needs its key.** The delegation is opt-in: with a
 key payee, no policy can stand in for the signature. -/
@@ -390,8 +500,7 @@ theorem key_payee_needs_key (env : Env) (tx : Tx) (r : List (Option Channel))
     (h : txFn env tx = .ok r)
     (hc : (c, .draw n cert) ∈ tx.steps) (hk : c.consts.payee = .key k) :
     k ∈ tx.keySigners := by
-  unfold txFn at h
-  split_steps h
+  have h := stepAll_of_txFn env tx r h
   obtain ⟨y, hy⟩ := stepAll_ok_of_mem _ _ _ h _ hc
   have hmem := draw_requires_payee _ c n cert y (Or.inl hy)
   rw [hk] at hmem
@@ -422,3 +531,6 @@ end Tally
 #print axioms Tally.withdraw_only_after_settle
 #print axioms Tally.min_sweep_enforced
 #print axioms Tally.sweep_with_key
+#print axioms Tally.cert_wrong_key_refused
+#print axioms Tally.script_release_bounded
+#print axioms Tally.mutual_key_only

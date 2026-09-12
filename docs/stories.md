@@ -17,7 +17,7 @@ flowchart LR
 Alice funds a channel to Bob with 100 and certifies spend three times off-chain: 20, then 50, then 70. Bob draws 40 when he feels like it, then 30. Balance 30, drawn 70, and Alice sent no transaction after the first.
 
 - **The chain checks** that the certificate names this channel's key and tag, that the draw stays under the certified figure, and that the counter advances by exactly what left (*no premium*, *the certificate is the ceiling*, *constants preserved*).
-- **Refused**: Bob presenting the 50 certificate after drawing 70 draws nothing (*a stale certificate moves nothing*); a draw of 31 against the 70 certificate is `beyondCertified`; Mallory presenting Alice's certificate against a channel with another tag is `certMismatch`; Bob without his key is `notAuthorised`.
+- **Refused**: Bob presenting the 50 certificate after drawing 70 is `beyondCertified` — a certificate below the counter admits no draw at all — and re-presenting the 70 certificate draws nothing (*a stale certificate moves nothing*); a draw of 31 against the 70 certificate is `beyondCertified`; a certificate signed by the wrong key, or presented against a channel with another tag, is `certMismatch`; Bob without his key is `notAuthorised`.
 - **Shows**: the counter is a meter reading. Only the highest certificate matters, and losing an older one forfeits nothing.
 
 ## Notice, settle, withdraw
@@ -54,7 +54,7 @@ Alice gives notice and Bob never settles. When the notice has ended, Alice recla
 Alice adds 50 mid-life: balance 110, drawn still 40, stage still active.
 
 - **The chain checks** that a fund keeps the stage, strictly increases the balance, and is the payer's move.
-- **Refused**: a fund of 0 is `zeroAmount`; Bob funding is `notAuthorised`.
+- **Refused**: a fund of 0 is `zeroAmount`; Bob funding is `notAuthorised`; a draw the certificate admits but the balance cannot cover is `insufficientBalance`.
 - **Shows**: a channel is perpetual. Exhausting it never ends it — the fixed expiry of the earlier design is gone.
 
 ## The key-signed sweep
@@ -74,10 +74,10 @@ flowchart LR
 
 ## The payee does not transact
 
-Bob's payee position is a script whose policy pins Carol's channel as the only destination, with a minimum sweep of 10. Kay, who holds no position anywhere, submits the sweep: 40 drawn from Alice's channel, 40 funded into Carol's. No key signs.
+Bob's payee position is a script whose policy pins Carol's channel — by its full identity, not just its tag — as the only destination, with a minimum sweep of 10. Kay, who holds no position anywhere, submits the sweep: 40 drawn from Alice's channel, 40 funded into Carol's. No key signs.
 
-- **The chain checks** that the script is satisfied by its policy over the whole transaction — what its channels release lands in its destinations, and a non-zero draw meets the minimum.
-- **Refused**: a fund landing anywhere but Carol's channel is `notAuthorised`; a draw of 5 is `notAuthorised`; Mallory drawing Alice's channel into her own is `notAuthorised`.
+- **The chain checks** that the script is satisfied by its policy over the whole transaction — what its channels release, and the balance that actually leaves them, lands in its destination, and a non-zero draw meets the minimum.
+- **Refused**: a fund landing anywhere but Carol's channel is `notAuthorised`; a draw of 5 is `notAuthorised`; Mallory drawing Alice's channel into her own is `notAuthorised`; Mallory sweeping into an impostor channel that carries Carol's tag but her own certificate key is `notAuthorised`, because the destination is the channel's full identity.
 - **Shows**: the Lean allows anyone to fund Bob's payable directly, because a transaction that draws nothing satisfies the policy trivially. That is a donation — it discharges nothing — and it is recorded as permitted, not as a defect.
 
 ## The payer pushes
@@ -92,7 +92,7 @@ Alice wants Bob's supply chain alive. She builds the same sweep herself: 40 draw
 
 Bob's policy lets 2 units leave unaccounted so a keeper is paid. Kay draws 40 and funds 38 into Carol's channel; 2 are hers.
 
-- **The chain checks** that what the script's channels release is covered by what lands in its destinations plus the carve-out.
+- **The chain checks** that what the script's channels release is covered by what lands in its destination plus the carve-out.
 - **Refused**: the same transaction under carve-out 0 is `notAuthorised`; funding 37 under carve-out 2 is `notAuthorised`.
 - **Shows**: the counter never pays a fee — that is a theorem — the policy does.
 
@@ -100,9 +100,9 @@ Bob's policy lets 2 units leave unaccounted so a keeper is paid. Kay draws 40 an
 
 Alice and Bob both sign. They re-point the channel to a new payee and halve the balance in one step, or end it on the spot.
 
-- **The chain checks** both credentials, and nothing else.
-- **Refused**: either alone is `notAuthorised`.
-- **Shows**: nothing is impossible bilaterally. The machine constrains only unilateral moves.
+- **The chain checks** both participants' keys, and nothing else. A script never consents: Bob-as-a-script cannot be mutual-ed out of a channel by Alice alone.
+- **Refused**: either alone is `notAuthorised`; a mutual against a script position is `notAuthorised`; a mutual inside a batch with another channel is `mutualNotSolo`.
+- **Shows**: nothing is impossible bilaterally, between keys. The machine constrains only unilateral moves.
 
 ## One hop per transaction
 

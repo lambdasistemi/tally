@@ -39,7 +39,7 @@
       "pause": 400
     },
     {
-      "text": "Policy :   What satisfies a script payee: the destinations its proceeds may be funded into, the carveOut that may leave unaccounted, and the minSweep a non-zero draw must reach.",
+      "text": "Policy :   What satisfies a script payee: the one destination its proceeds must be funded into — a channel named by its full constants, whose payer is the script itself — the carveOut that may leave unaccounted, and the minSweep a non-zero draw must reach. A tag alone would let an impostor channel with the same tag collect, and would let one fund satisfy two policies.",
       "pause": 400
     }
   ],
@@ -53,7 +53,7 @@
       "pause": 400
     },
     {
-      "text": "lower and upper are the transaction's validity bounds. Every refusal has a name — wrongStage, notAuthorised, zeroAmount, certMismatch, beyondCertified, insufficientBalance, noticeTooShort, noticeNotElapsed, duplicateChannel — and the simulator reports it.",
+      "text": "lower and upper are the transaction's validity bounds. Every refusal has a name — wrongStage, notAuthorised, zeroAmount, certMismatch, beyondCertified, insufficientBalance, noticeTooShort, noticeNotElapsed, duplicateChannel, mutualNotSolo — and the simulator reports it. Each step's exact acceptance condition is an iff theorem in ChannelInversions.lean.",
       "pause": 400
     }
   ],
@@ -63,15 +63,15 @@
       "pause": 500
     },
     {
+      "text": "A transaction steps many channels at once, each at most once, and a mutual only as the sole channel step. Every step sees the same view: the keys that signed, plus every script mentioned by a stepped channel whose policy holds. For a script s, the policy holds when",
+      "pause": 400
+    },
+    {
       "text": "A transaction steps many channels at once, each at most once. Every step sees the same view: the keys that signed, plus every script mentioned by a stepped channel whose policy holds. For a script s, the policy holds when",
       "pause": 400
     },
     {
-      "text": "The policy holds when what is drawn from the script's channels is at most what is funded into its destinations plus the carve-out, and either nothing was drawn or the draw meets the minimum sweep.",
-      "pause": 400
-    },
-    {
-      "text": "where drawnFrom sums the draws and settles from channels whose payee is s, and fundedInto sums the funds into channels whose tag is among the policy's destinations.",
+      "text": "where drawnFrom sums the draws and settles from channels whose payee is s, and fundedInto sums the funds into the policy's destination channel — the channel whose constants equal the policy's destination and whose payer is s. The balance that actually leaves s's channels equals drawnFrom on every accepted transaction (what leaves is what is counted).",
       "pause": 400
     }
   ],
@@ -81,12 +81,12 @@
       "pause": 500
     },
     {
-      "text": "Signature verification (a certificate is evidence), the currency (one abstract unit per channel; subbit's channels are mono-asset), the min-utxo floor on ada channels, transaction fees, and the Defer/Main batching mechanics. Where withdrawn and reclaimed value goes is fixed by the validator, not the model: to the payer.",
+      "text": "Signature verification (a certificate is evidence), the currency (one abstract unit per channel; subbit's channels are mono-asset), the min-utxo floor on ada channels, transaction fees, the Defer/Main batching mechanics beyond the solo-mutual rule, policy provenance (that a policy was read from the payee's NFT-carried datum is the payee's scripts' business), and the unsecured tranche above the balance. Where withdrawn and reclaimed value goes is fixed by the validator, not the model: to the payer. The model is a restriction of subbit's validator: notice keeps the balance fixed where subbit allows an increase, amounts are natural numbers where subbit's arithmetic is signed, and a mutual is refused inside a batch where subbit requires a solo input.",
       "pause": 400
     }
   ],
   "_source": {
     "file": "semantics.md",
-    "sha256": "168efc211a7291942c6622e9f83550570501f719c6427a86978af2aebc2bace8"
+    "sha256": "13648a5bc14bcf11981f9c0d6f63ddb6bf28bdec7d4d3ce06228ef974af630f8"
   }
 }

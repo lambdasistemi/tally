@@ -47,14 +47,20 @@
       "pause": 400
     },
     {
-      "text": "The policy holds when what Bob's channels release is covered by what lands in his destinations plus the carve-out, and a non-zero draw meets the minimum. A keeper with no position anywhere can submit it. Bob's key stays cold; Bob pays no fee; Bob is not a liveness dependency for Carol. The payee does not transact is the theorem, and pinned destination and minimum sweep are the two guards that make handing the trigger to strangers safe.",
+      "text": "The policy holds when what Bob's channels release is covered by what lands in his destination plus the carve-out, and a non-zero draw meets the minimum. The destination is one channel, named by its full constants, whose payer is Bob's script — so neither an impostor channel with the same tag nor a channel of some other payer can receive the proceeds, and no single fund can be claimed by two scripts. A keeper with no position anywhere can submit it. Bob's key stays cold; Bob pays no fee; Bob is not a liveness dependency for Carol. The payee does not transact is the theorem; pinned destination, what leaves is what is counted and minimum sweep are the guards that make handing the trigger to strangers safe.",
       "pause": 400
     }
   ],
-  "_source": {
-    "file": "delegation.md",
-    "sha256": "9e8d100742dbb8e10639ba3beb855166f4aafca8c6d4ed02b1f408b0d333d928"
-  },
+  "mutual-consent-stays-with-the-keys": [
+    {
+      "text": "Mutual consent stays with the keys.",
+      "pause": 500
+    },
+    {
+      "text": "A script credential collects; it never consents. A mutual step — the bilateral rewrite that can re-point, split or end a channel at once — requires the key signatures of both participants, and is refused if either side is a script. The alternative, letting a satisfied policy stand in for the payee's consent, would let the payer alone terminate a script-payee channel: a transaction that draws nothing satisfies any policy. This keeps subbit's mutual, which checks both key hashes; the credential extension reaches collection only.",
+      "pause": 400
+    }
+  ],
   "diagnosis-from-public-data": [
     {
       "text": "Diagnosis from public data.",
@@ -95,7 +101,7 @@
       "pause": 500
     },
     {
-      "text": "With one pinned target per node, the push graph is a function: from any channel, following pinned edges is a unique path. The route is data, not a decision; any hop can be advanced by anyone; and each new participant who pins extends everyone's reach. That is the network effect, and it is bought with transparency — the graph publishes who supplies whom.",
+      "text": "With one pinned target per script, the push graph is a function: from any channel, following pinned edges is a unique path. The route is data, not a decision; any hop can be advanced by anyone; and each new participant who pins extends everyone's reach. That is the network effect, and it is bought with transparency — the graph publishes who supplies whom.",
       "pause": 400
     },
     {
@@ -103,8 +109,12 @@
       "pause": 400
     },
     {
-      "text": "Pinning per node is harsh for an operator with several suppliers. Pin per incoming channel instead — receivable to payable — and the graph stays a function while one payee serves many.",
+      "text": "An operator with several suppliers uses one script credential per payable — each receivable pins the script of the payable it should feed. Pinning per incoming channel inside one policy would keep the graph a function too; it remains an open refinement, not a ruling.",
       "pause": 400
     }
-  ]
+  ],
+  "_source": {
+    "file": "delegation.md",
+    "sha256": "e9de18c14e44196ff69ab8ec8b8ec420115cadc6e8105ff600cc983557f0406e"
+  }
 }

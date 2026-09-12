@@ -6,11 +6,22 @@ A tally channel is a pre-funded settlement account between a **payer** and a
 *spend certificates* off-chain, and the payee draws against the balance
 on-chain, at will, against a cumulative counter kept in the channel.
 
-The machine is the subbit.xyz validator (`kompact-io/subbit-xyz`,
-`aiken/lib/subbit/steps/*.ak`, read on 2026-09-12) with one extension: the
-payer and payee are *credentials*, so a script policy can stand in for the
-payee's key. Every constructor and guard cites the ruling that licenses it in
-`docs/design/decisions.md`.
+The machine is a **restriction** of the subbit.xyz validator
+(`kompact-io/subbit-xyz`, `aiken/lib/subbit/steps/*.ak`, read on 2026-09-12)
+with one extension: the payer and payee are *credentials*, so a script policy
+can stand in for the payee's key when the payee collects. Every constructor
+and guard cites the ruling that licenses it in `docs/design/decisions.md`.
+
+## Where the model is stricter than subbit's validator
+
+* `notice` keeps the balance fixed; subbit's `close` allows the balance to
+  increase in the same step.
+* amounts are `Nat`; subbit's `sub` computes signed differences, so a draw of
+  a negative amount (counter down, balance up) is accepted there and has no
+  counterpart here.
+* a `mutual` step is modelled as the only channel step of its transaction, as
+  subbit's `Mutual` requires a solo channel input; the model refuses a mutual
+  inside a multi-step batch rather than modelling Defer/Main.
 
 ## Vocabulary (shared with the docs)
 
@@ -32,10 +43,16 @@ payee's key. Every constructor and guard cites the ruling that licenses it in
 * Currency: one abstract unit per channel; cross-currency batches are out of
   scope (subbit `funds.md`: channels are mono-asset).
 * The min-utxo floor on ada channels, transaction fees, and the Defer/Main
-  batching mechanics: a transaction is a list of steps over distinct channels.
+  batching mechanics beyond the solo-mutual rule.
 * Where reclaimed value goes: `withdraw` and `reclaim` return the remainder to
   the payer by construction of the validator; the model records the channel
   leaving the ledger and nothing else.
+* Policy provenance (D-007): `Env.policy` is a trusted input. That a policy was
+  read from the datum of a reference input carrying the payee's NFT, and that
+  only the payee can rewrite it, are properties of the payee's scripts, not of
+  this machine.
+* The unsecured tranche (D-015): a certified figure above the balance is not a
+  modelled liability; the machine sees only `drawn ≤ spent` and `n ≤ balance`.
 -/
 
 namespace Tally
@@ -114,7 +131,8 @@ inductive Step where
   | withdraw
   /-- Payer takes everything after a notice period the payee ignored. -/
   | reclaim
-  /-- Both sign: any continuation, no further check (subbit `mutual-txs.md`). -/
+  /-- Both sign with their keys: any continuation, no further check (subbit
+  `mutual-txs.md`; D-016: a script credential never consents to a mutual). -/
   | mutual (next : Option Channel)
   deriving DecidableEq, Repr
 
@@ -124,6 +142,18 @@ structure StepView where
   signers : List Credential
   lower : Time
   upper : Time
+
+/-- A credential satisfied **by a key signature** in the transaction. A script
+credential is never key-signed: consent to a mutual rewrite cannot come from a
+collection policy (D-016). -/
+def keySigned (v : StepView) : Credential → Prop
+  | .key k => Credential.key k ∈ v.signers
+  | .script _ => False
+
+instance (v : StepView) (c : Credential) : Decidable (keySigned v c) :=
+  match c with
+  | .key k => inferInstanceAs (Decidable (Credential.key k ∈ v.signers))
+  | .script _ => inferInstanceAs (Decidable False)
 
 /-- Why a step is refused. These are the simulator's refusal names; each maps
 to one guard below. -/
@@ -137,6 +167,7 @@ inductive Refusal where
   | noticeTooShort
   | noticeNotElapsed
   | duplicateChannel
+  | mutualNotSolo
   deriving DecidableEq, Repr
 
 /-- The authoritative machine. `ok none` takes the channel off the ledger;
@@ -192,7 +223,7 @@ def stepFn (v : StepView) (c : Channel) : Step → Except Refusal (Option Channe
       else .error .notAuthorised
     | _ => .error .wrongStage
   | .mutual next =>
-    if c.consts.payer ∈ v.signers ∧ c.consts.payee ∈ v.signers then .ok next
+    if keySigned v c.consts.payer ∧ keySigned v c.consts.payee then .ok next
     else .error .notAuthorised
 
 /-! ## Transactions and the delegated payee
@@ -206,9 +237,11 @@ once (the withdraw-zero invocation). -/
 payee's NFT (D-007: "the delegator should come from an NFT datum so the payee
 can change it"). -/
 structure Policy where
-  /-- Tags of the channels the payee's proceeds may be funded into (D-006:
-  pinned destinations). -/
-  destinations : List Tag
+  /-- The one channel the payee's proceeds may be funded into, named by its
+  full constants (D-006: "the graph compresses only if there is only one
+  hardcoded delegation"; D-005: "a hardcoded Bob spending channel"). A tag
+  alone would let an impostor channel with the same tag collect. -/
+  destination : Constants
   /-- How much of the proceeds may leave unaccounted — the keeper's fee
   carve-out (D-008). `0` pins every unit. -/
   carveOut : Amount
@@ -224,7 +257,7 @@ structure Tx where
   lower : Time
   upper : Time
 
-/-- The policies in force, by script. -/
+/-- The policies in force, by script. A trusted input; see "Not modelled". -/
 structure Env where
   policy : ScriptId → Policy
 
@@ -234,26 +267,28 @@ def releasedBy (s : ScriptId) : Channel × Step → Amount
   | (c, .settle n _) => if c.consts.payee = .script s then n else 0
   | _ => 0
 
-/-- What one step lands in a channel the policy names as a destination. -/
-def landedIn (p : Policy) : Channel × Step → Amount
-  | (c, .fund n) => if c.consts.tag ∈ p.destinations then n else 0
+/-- What one step lands in script `s`'s own destination: a fund into the
+channel the policy names, whose payer is `s` itself. A fund into a channel of
+another payer counts for no script, so one fund never satisfies two policies. -/
+def landedIn (s : ScriptId) (p : Policy) : Channel × Step → Amount
+  | (c, .fund n) => if c.consts = p.destination ∧ c.consts.payer = .script s then n else 0
   | _ => 0
 
 /-- Total drawn in `tx` from channels whose payee is script `s`. -/
 def drawnFrom (s : ScriptId) (tx : Tx) : Amount :=
   (tx.steps.map (releasedBy s)).sum
 
-/-- Total funded in `tx` into channels the policy names as destinations. -/
-def fundedInto (p : Policy) (tx : Tx) : Amount :=
-  (tx.steps.map (landedIn p)).sum
+/-- Total funded in `tx` into script `s`'s destination. -/
+def fundedInto (s : ScriptId) (p : Policy) (tx : Tx) : Amount :=
+  (tx.steps.map (landedIn s p)).sum
 
 /-- Script `s` is satisfied by `tx`: what its channels release is covered by
-what lands in its destinations plus the carve-out, and a non-zero sweep meets
+what lands in its destination plus the carve-out, and a non-zero sweep meets
 the minimum (D-004, D-006, D-008). -/
 def policyHolds (env : Env) (tx : Tx) (s : ScriptId) : Bool :=
   let p := env.policy s
   let drawn := drawnFrom s tx
-  decide (drawn ≤ fundedInto p tx + p.carveOut) &&
+  decide (drawn ≤ fundedInto s p tx + p.carveOut) &&
     (decide (drawn = 0) || decide (p.minSweep ≤ drawn))
 
 /-- Every script credential mentioned by a stepped channel. -/
@@ -282,6 +317,15 @@ def nodupTags : List Tag → Bool
   | [] => true
   | t :: ts => !hasTag t ts && nodupTags ts
 
+/-- Whether a step is a mutual. -/
+def isMutual : Step → Bool
+  | .mutual _ => true
+  | _ => false
+
+/-- Whether a batch contains a mutual step. -/
+def hasMutual (l : List (Channel × Step)) : Bool :=
+  l.any fun (_, st) => isMutual st
+
 /-- Every step under one view, in order; the first refusal wins. -/
 def stepAll (v : StepView) : List (Channel × Step) → Except Refusal (List (Option Channel))
   | [] => .ok []
@@ -296,10 +340,12 @@ def stepAll (v : StepView) : List (Channel × Step) → Except Refusal (List (Op
 /-- The tag of a stepped channel. -/
 def tagOf (x : Channel × Step) : Tag := x.1.consts.tag
 
-/-- The transaction machine: every step accepted under the shared view, or the
-first refusal. -/
+/-- The transaction machine: no tag twice, a mutual only as the solo channel
+step of its transaction, then every step accepted under the shared view — or
+the first refusal. -/
 def txFn (env : Env) (tx : Tx) : Except Refusal (List (Option Channel)) :=
-  if nodupTags (tx.steps.map tagOf) then stepAll (view env tx) tx.steps
-  else .error .duplicateChannel
+  if ¬ nodupTags (tx.steps.map tagOf) then .error .duplicateChannel
+  else if 1 < tx.steps.length ∧ hasMutual tx.steps then .error .mutualNotSolo
+  else stepAll (view env tx) tx.steps
 
 end Tally

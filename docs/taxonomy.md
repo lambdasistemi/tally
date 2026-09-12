@@ -24,7 +24,8 @@ A payer who pays per request and does not want to hold a lawyer's vocabulary in 
 | **reclaim** | `Step.reclaim` | payer takes everything after a notice the payee ignored | elapse |
 | **mutual** | `Step.mutual` | both sign; anything follows | Mutual |
 | **credential** | `Credential.key`, `Credential.script` | who may authorise: a key by signature, a script by its policy | (key hash only) |
-| **policy** | `Policy`: `destinations`, `carveOut`, `minSweep` | what satisfies a script payee over a whole transaction | — |
+| **policy** | `Policy`: `destination`, `carveOut`, `minSweep` | what satisfies a script payee over a whole transaction: one destination channel named by its full constants, a fee carve-out, a minimum sweep | — |
+| **key-signed** | `keySigned` | a credential satisfied by a key signature; a script is never key-signed, so it never consents to a mutual | — |
 | **sweep** | a transaction of draws and funds | the payee's periodic collection into its own payables | — |
 
 ## What it is

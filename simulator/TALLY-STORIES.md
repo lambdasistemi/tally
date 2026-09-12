@@ -24,16 +24,20 @@ draws twice, whenever he likes.
   leaves (`draw_no_premium`); constants never change (`constants_preserved`).
 - **Money**: certificates for 20, 50, 70 cost no transaction; Bob draws 40
   (balance 60, drawn 40), then 30 (balance 30, drawn 70).
-- **Fails closed**: Bob presenting the 50 certificate after drawing 70 draws
-  nothing (`stale_cert_moves_nothing`); a draw of 31 against the 70
-  certificate is refused `beyondCertified`; Mallory presenting Alice's
+- **Fails closed**: Bob presenting the 50 certificate after drawing 70 is
+  refused `beyondCertified` — a certificate below the counter admits no draw at
+  all; re-presenting the 70 certificate draws nothing
+  (`stale_cert_moves_nothing`); a draw of 31 against the 70 certificate is
+  refused `beyondCertified`; a certificate signed by the wrong key is refused
+  `certMismatch` (`cert_wrong_key_refused`); Mallory presenting Alice's
   certificate against a channel with another tag is refused `certMismatch`
   (`cert_wrong_tag_refused`); Bob drawing without his key is refused
   `notAuthorised` (`draw_requires_payee`).
 - **Shows**: the counter is a meter reading; only the highest certificate
   matters.
 
-Forks: stale certificate; beyond certified; wrong tag; unsigned draw.
+Forks: stale certificate (refused, then the highest re-presented for nothing);
+beyond certified; wrong tag; wrong key; unsigned draw.
 
 ## 2. Notice, settle, withdraw
 
@@ -85,10 +89,12 @@ Alice adds funds mid-life; nothing else moves.
   (`drawn_monotone`).
 - **Money**: Alice funds 50: balance 110, drawn 40.
 - **Fails closed**: a fund of 0 is refused `zeroAmount`; Bob funding is
-  refused `notAuthorised`.
+  refused `notAuthorised`; a draw the certificate admits but the balance
+  cannot cover (certified 150, draw 70 at balance 60) is refused
+  `insufficientBalance`.
 - **Shows**: a channel is perpetual; exhausting it never ends it.
 
-Forks: zero fund; the payee funds.
+Forks: zero fund; the payee funds; beyond the balance.
 
 ## 5. The key-signed sweep
 
@@ -117,23 +123,27 @@ Bob's payee position is a script whose policy pins Carol's channel as the
 destination. Kay, a keeper with no position anywhere, submits the sweep.
 
 - **Who**: Alice's channel has `payee = script s`; Bob's channel to Carol
-  has `payer = script s`; the policy for `s` is destinations `[Carol's tag]`,
-  carve-out 0, minimum sweep 10. Kay holds no key that matters.
+  has `payer = script s`; the policy for `s` names that channel — its full
+  constants, not just its tag — as the one destination, carve-out 0, minimum
+  sweep 10. Kay holds no key that matters.
 - **The chain checks**: a script is satisfied by its policy over the whole
   transaction, not by a key (`sweep_needs_no_key`); what the script's
-  channels release lands in its destinations (`pinned_destination`); a
+  channels release lands in its destination (`pinned_destination`), and so
+  does the balance that actually left them (`script_release_bounded`); a
   non-zero draw meets the minimum (`min_sweep_enforced`).
 - **Money**: Kay draws 40 from Alice's channel into Carol's; no key signs.
 - **Fails closed**: a sweep whose fund lands in a channel not pinned is
   refused `notAuthorised`; a draw of 5 is refused `notAuthorised` (below the
   minimum); Mallory drawing Alice's channel into her own channel is refused
-  `notAuthorised`.
+  `notAuthorised`; Mallory opening an impostor channel with Carol's tag but
+  her own certificate key and payee, and sweeping into it, is refused
+  `notAuthorised` — the destination is the channel's full identity.
 - **Shows**: the Lean allows anyone to fund Bob's payable directly
   (`drawnFrom` is zero, so the policy holds) — a donation, which discharges
   nothing; recorded as permitted, not as a defect.
 
-Forks: destination not pinned; below minimum; Mallory's channel; a bare
-donation.
+Forks: destination not pinned; below minimum; Mallory's channel; the
+impostor destination; a bare donation.
 
 ## 7. The payer pushes
 
@@ -172,16 +182,20 @@ Forks: carve-out 0; one unit short.
 Both sign; the channel can become anything, at once.
 
 - **Who**: Alice and Bob, both keys, on the channel of story 1.
-- **The chain checks**: a mutual step requires both credentials
-  (`mutual_requires_both`) and checks nothing else.
+- **The chain checks**: a mutual step requires both participants' keys
+  (`mutual_requires_both`, `mutual_key_only`) and checks nothing else; a
+  script credential never consents to a rewrite, so Bob-as-a-script cannot be
+  mutual-ed out of a channel by its payer alone.
 - **Money**: they re-point the channel to a new payee and halve the balance in
   one step; or end it instantly.
 - **Fails closed**: Alice alone is refused `notAuthorised`; Bob alone is
-  refused `notAuthorised`.
+  refused `notAuthorised`; Alice against Bob's script position is refused
+  `notAuthorised` however the policy stands; a mutual inside a batch with
+  another channel is refused `mutualNotSolo`.
 - **Shows**: nothing is impossible bilaterally; the machine only constrains
   unilateral moves.
 
-Forks: one signature.
+Forks: one signature; against a script; inside a batch.
 
 ## 10. One hop per transaction
 

@@ -4,8 +4,11 @@ One mutant per guard or effect site of `Tally/Channel.lean`, the theorem that
 owns it, and the campaign's result. These are the creator's claims; the
 independent audit runs them. A theorem no mutant reddens constrains nothing.
 
-Campaign status: **not run**. The rows say which theorem is expected to fail
-under each mutant; none has been executed against a scratch copy yet.
+Campaign status: rows M01–M27 were executed by the independent audit of
+2026-09-12 (seat 2, report sha256 `0e94e23c…`) on SHA `46c7662`: 25 killed by
+their owner, M26 killed by `sweep_with_key` rather than the theorem first
+listed, M27 killed by nothing — both rows are corrected below and M28–M33
+added for the repair batch. The corrected ledger has not been re-run.
 
 ## `stepFn`
 
@@ -41,5 +44,11 @@ under each mutant; none has been executed against a scratch copy yet.
 | M23 | `policyHolds`: minimum | drop the `minSweep` disjunct | `min_sweep_enforced` |
 | M24 | `view`: script filter | include every mentioned script | `pinned_destination`, `min_sweep_enforced` |
 | M25 | `view`: keys | drop `keySigners` from the view | `sweep_with_key` |
-| M26 | `view`: credentials | map keys to `.script` | `key_payee_needs_key` |
-| M27 | `releasedBy`: settle | ignore settles | `pinned_destination` (a settle-only sweep escapes the bound) |
+| M26 | `view`: credentials | map keys to `.script` | `sweep_with_key` (audit F08: `key_payee_needs_key` survives vacuously) |
+| M27 | `releasedBy`: settle | ignore settles | `script_release_bounded` (audit F08: `pinned_destination` measured the mutated quantity and survived) |
+| M28 | `SpendCert.binds`: key half | drop `cert.key = k.certKey` | `cert_wrong_key_refused` (audit F05) |
+| M29 | `landedIn`: destination identity | compare tags instead of full constants | `sweep_needs_no_key` stays green; the impostor witness of audit F01 is refused only under full identity — owned by `I8`/story 6 impostor fork, and by `pinned_destination` on the impostor transaction |
+| M30 | `landedIn`: payer is the script | drop `c.consts.payer = .script s` | audit F02 witness: one fund satisfying two policies — no single theorem; the F02 witness is kept as a refused regression in the simulator |
+| M31 | `mutual`: key-only | satisfy by `∈ v.signers` | `mutual_key_only` (audit F03) |
+| M32 | `txFn`: solo mutual | drop the `mutualNotSolo` guard | `txFn_ok_iff` (audit F07) |
+| M33 | `Policy.destination` | a list of destinations | `sweep_needs_no_key`'s hypothesis shape; the F04 branching witness is refused by construction |
