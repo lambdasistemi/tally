@@ -1,0 +1,33 @@
+# Theorem register
+
+Machine-facing register of `lean/Tally/ChannelGoals.lean`. One row per
+declaration; the simulator keeps one checker per row keyed by the exact Lean
+name. Gaps in the numbering are deliberate: T19 was folded into T13 when T13
+was strengthened to derive the stage, and is not a missing theorem.
+
+Status on 2026-09-12: every row **PROVED** — `lake build` green, zero `sorry`,
+`#print axioms` lists only `propext` and `Quot.sound`. No independent
+statement audit has run; the statements were written and proved by one seat.
+
+| id | Lean name | guarantee | ruling | killing mutant |
+|---|---|---|---|---|
+| T1 | `draw_no_premium` | A draw advances the counter by exactly the value that left the balance. | D-008 | record `d` instead of `d + n`; leave the balance untouched; drop the balance guard |
+| T2 | `draw_bounded_by_cert` | After a draw the counter does not exceed the certified figure. | D-002 | off-by-one in `cert.spent < d + n` |
+| T3 | `drawn_monotone` | No continuing non-mutual step decreases the counter. | D-002 | fund resets the counter |
+| T4 | `stale_cert_moves_nothing` | A certificate already fully drawn yields a draw of zero. | D-003 | drop the ceiling guard |
+| T5 | `cert_wrong_tag_refused` | A certificate for another tag is refused as `certMismatch` before anything else. | D-003 | drop the `binds` check |
+| T6 | `constants_preserved` | Every continuing non-mutual step keeps the constants. | subbit `constants.md` | notice rewrites the payee |
+| T7 | `fund_only_funds` | A fund keeps the stage, strictly increases the balance, and refuses zero. | issue #4 | drop the zero guard; touch the stage |
+| T8 | `settle_bounded` | Settle is bounded by the certified remainder and leaves the channel settled. | subbit `lifecycle.md` | off-by-one; leave the channel under notice |
+| T9 | `draw_requires_payee` | Draw and settle require the payee credential among the signers. | subbit `auth.md` | check the payer instead |
+| T10 | `payer_steps_require_payer` | Fund, notice, withdraw and reclaim require the payer credential. | subbit `auth.md` | check the payee instead |
+| T11 | `mutual_requires_both` | A mutual step requires both credentials. | subbit `mutual-txs.md` | require one |
+| T12 | `notice_respects_period` | The notice ends no sooner than the notice period past the transaction's upper bound. | subbit `close.ak` | drop the guard |
+| T13 | `reclaim_not_early` | Reclaim is accepted only from a channel under notice whose notice ended before the transaction's lower bound. | subbit `elapse.ak` | drop the guard; accept from `active` |
+| T14 | `sweep_needs_no_key` | The sweep is accepted with no key signature when both sides are the same script and its policy holds. | D-004, D-005 | require a key for scripts |
+| T15 | `pinned_destination` | What a script payee's channels release is covered by what lands in its destinations plus the carve-out. | D-006, D-008 | widen the bound by one; include scripts in the view without their policy |
+| T16 | `no_serial_hop` | A channel funded in a transaction is not drawn in the same transaction. | one utxo at tip | drop the tag-uniqueness check |
+| T17 | `key_payee_needs_key` | A key payee's draw needs that key among the signers; policies stand in for scripts only. | D-009 | treat every credential as a script |
+| T18 | `withdraw_only_after_settle` | Withdraw is accepted only from a settled channel. | subbit `end.ak` | accept from `active` |
+| T20 | `min_sweep_enforced` | A non-zero draw through a script payee meets the policy's minimum sweep. | D-006 (griefing) | drop the minimum |
+| T21 | `sweep_with_key` | The key-signed sweep — draw from one channel, fund another, one signature — is accepted; the baseline that needs no protocol change. | story 0 | drop keys from the view |
