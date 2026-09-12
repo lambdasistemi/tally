@@ -16,7 +16,11 @@ repaired SHA `3fd76e7` with a second blind readback and returned **AUDIT-PASS**:
 mutants kill their owner (M33 is a type-level change that does not compile),
 T17 killed only by the auditor's own instrument. The consent-key ruling
 (D-018) then changed T11, T23, T24 and I7 and the `Policy`/`StepView` shapes;
-that delta has not been audited.
+Grok 4.6 (seat 4, report sha256 `4d1449d0…`) audited that delta on `ca67932`
+with a third blind readback of the ten changed declarations and returned
+**AUDIT-PASS**: the mutual-escape witness refused and its consented variant
+accepted, the three consent mutants reddening T24, the 21 unchanged
+declarations byte-identical and rebuilt.
 
 | id | Lean name | guarantee | ruling | killing mutant |
 |---|---|---|---|---|
