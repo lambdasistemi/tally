@@ -84,7 +84,8 @@
           "constants_preserved",
           "drawn_monotone",
           "hasTag_iff",
-          "keySigned_iff",
+          "consents_key",
+          "not_mutual_of_isMutual_false",
           "nodupTags_cons",
           "notice_ok_iff",
           "notice_respects_period",
@@ -123,7 +124,8 @@
         ],
         "exhibits": [
           "hasTag_iff",
-          "keySigned_iff",
+          "consents_key",
+          "not_mutual_of_isMutual_false",
           "nodupTags_cons",
           "payer_steps_require_payer",
           "reclaim_not_early",
@@ -167,7 +169,8 @@
             "reason": "noticeNotElapsed",
             "exhibits": [
               "hasTag_iff",
-              "keySigned_iff",
+              "consents_key",
+              "not_mutual_of_isMutual_false",
               "nodupTags_cons",
               "reclaim_ok_iff",
               "txFn_ok_iff"
@@ -202,7 +205,8 @@
             "reason": "notAuthorised",
             "exhibits": [
               "hasTag_iff",
-              "keySigned_iff",
+              "consents_key",
+              "not_mutual_of_isMutual_false",
               "nodupTags_cons",
               "reclaim_ok_iff",
               "txFn_ok_iff"

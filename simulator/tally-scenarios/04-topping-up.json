@@ -78,7 +78,8 @@
           "fund_ok_iff",
           "fund_only_funds",
           "hasTag_iff",
-          "keySigned_iff",
+          "consents_key",
+          "not_mutual_of_isMutual_false",
           "nodupTags_cons",
           "payer_steps_require_payer",
           "stepAll_of_txFn",
@@ -118,7 +119,8 @@
             "exhibits": [
               "fund_ok_iff",
               "hasTag_iff",
-              "keySigned_iff",
+              "consents_key",
+              "not_mutual_of_isMutual_false",
               "nodupTags_cons",
               "txFn_ok_iff"
             ]
@@ -155,7 +157,8 @@
             "exhibits": [
               "fund_ok_iff",
               "hasTag_iff",
-              "keySigned_iff",
+              "consents_key",
+              "not_mutual_of_isMutual_false",
               "nodupTags_cons",
               "txFn_ok_iff"
             ]
@@ -206,7 +209,8 @@
             "exhibits": [
               "draw_ok_iff",
               "hasTag_iff",
-              "keySigned_iff",
+              "consents_key",
+              "not_mutual_of_isMutual_false",
               "nodupTags_cons",
               "txFn_ok_iff"
             ]

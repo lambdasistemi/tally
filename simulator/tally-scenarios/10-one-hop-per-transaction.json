@@ -98,7 +98,8 @@
             "noticePeriod": 10
           },
           "carveOut": 0,
-          "minSweep": 10
+          "minSweep": 10,
+          "consentKey": 2
         }
       ],
       [
@@ -120,7 +121,8 @@
             "noticePeriod": 10
           },
           "carveOut": 0,
-          "minSweep": 10
+          "minSweep": 10,
+          "consentKey": 3
         }
       ]
     ],
@@ -198,7 +200,9 @@
           "fund_ok_iff",
           "fund_only_funds",
           "hasTag_iff",
-          "keySigned_iff",
+          "consents_key",
+          "consents_script",
+          "not_mutual_of_isMutual_false",
           "min_sweep_enforced",
           "no_serial_hop",
           "nodupTags_cons",
@@ -279,7 +283,9 @@
           "fund_ok_iff",
           "fund_only_funds",
           "hasTag_iff",
-          "keySigned_iff",
+          "consents_key",
+          "consents_script",
+          "not_mutual_of_isMutual_false",
           "min_sweep_enforced",
           "no_serial_hop",
           "nodupTags_cons",

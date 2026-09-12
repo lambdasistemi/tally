@@ -1180,7 +1180,8 @@
               "noticePeriod": 10
             },
             "carveOut": 0,
-            "minSweep": 10
+            "minSweep": 10,
+            "consentKey": 2
           }
         ]
       }
@@ -1457,7 +1458,8 @@
               "noticePeriod": 10
             },
             "carveOut": 0,
-            "minSweep": 10
+            "minSweep": 10,
+            "consentKey": 2
           }
         ]
       }
@@ -1585,7 +1587,8 @@
               "noticePeriod": 10
             },
             "carveOut": 2,
-            "minSweep": 10
+            "minSweep": 10,
+            "consentKey": 2
           }
         ]
       }
@@ -1716,7 +1719,7 @@
     "id": "9.both-keys",
     "story": 9,
     "bullet": "Who",
-    "clause": "Alice and Bob, both keys, on the channel of story 1",
+    "clause": "Alice (key) and Bob on the channel of story 1",
     "kind": "seed",
     "expect": [
       {
@@ -1737,16 +1740,60 @@
     ]
   },
     {
+    "id": "9.bob-as-script",
+    "story": 9,
+    "bullet": "Who",
+    "clause": "then Alice and Bob-as-a-script (story 6's channel), whose policy names Bob's cold key as its consent key",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 8,
+        "payer": {
+          "key": {
+            "k": 1
+          }
+        },
+        "payeeKind": "script"
+      },
+      {
+        "policy": [
+          20,
+          {
+            "destination": {
+              "tag": 2,
+              "certKey": 2,
+              "payer": {
+                "script": {
+                  "s": 20
+                }
+              },
+              "payee": {
+                "key": {
+                  "k": 3
+                }
+              },
+              "noticePeriod": 10
+            },
+            "carveOut": 0,
+            "minSweep": 10,
+            "consentKey": 2
+          }
+        ]
+      }
+    ],
+    "note": "Story 6's channel and policy, replayed here; the consent key is Bob's cold key (key 2) by the stories' cast (C-02), the value the stories chose, not the Lean's."
+  },
+    {
     "id": "9.requires-both",
     "story": 9,
     "bullet": "The chain checks",
-    "clause": "a mutual step requires both participants' keys",
+    "clause": "a mutual step requires the consent of both participants",
     "kind": "guard",
     "decl": "stepFn",
     "arm": ".mutual",
     "texts": [
-      "keySigned v c.consts.payer",
-      "keySigned v c.consts.payee"
+      "consents v c.consts.payer",
+      "consents v c.consts.payee"
     ],
     "reason": "notAuthorised"
   },
@@ -1762,17 +1809,6 @@
     }
   },
     {
-    "id": "9.key-only-theorem",
-    "story": 9,
-    "bullet": "The chain checks",
-    "clause": "`mutual_key_only`)",
-    "kind": "verdict",
-    "decl": "mutual_key_only",
-    "match": {
-      "step": 0
-    }
-  },
-    {
     "id": "9.nothing-else",
     "story": 9,
     "bullet": "The chain checks",
@@ -1781,43 +1817,52 @@
     "decl": "stepFn",
     "arm": ".mutual",
     "sites": [
-      "keySigned v c.consts.payer",
-      "keySigned v c.consts.payee"
+      "consents v c.consts.payer",
+      "consents v c.consts.payee"
     ]
   },
     {
-    "id": "9.script-never-consents",
+    "id": "9.consents-guard",
     "story": 9,
     "bullet": "The chain checks",
-    "clause": "a script credential never consents to a rewrite",
-    "kind": "structure",
-    "decl": "keySigned",
-    "text": "| .script _ => False",
+    "clause": "a script consents only when its consent key signed",
+    "kind": "guard",
+    "decl": "view",
+    "text": "(env.policy s).consentKey ∈ tx.keySigners",
     "match": {
-      "branch": "against-script",
       "step": 1
     }
   },
     {
-    "id": "9.script-not-mutualed",
+    "id": "9.consents-theorem",
     "story": 9,
     "bullet": "The chain checks",
-    "clause": "so Bob-as-a-script cannot be mutual-ed out of a channel by its payer alone",
-    "kind": "refusal",
-    "reason": "notAuthorised",
-    "decl": "stepFn",
-    "arm": ".mutual",
-    "text": "keySigned v c.consts.payee",
+    "clause": "(`mutual_needs_consent`",
+    "kind": "verdict",
+    "decl": "mutual_needs_consent",
     "match": {
-      "branch": "against-script",
       "step": 1
     }
+  },
+    {
+    "id": "9.policy-not-consent",
+    "story": 9,
+    "bullet": "The chain checks",
+    "clause": "a policy holding is never consent",
+    "kind": "structure",
+    "decl": "consents",
+    "text": "| .script s => s ∈ v.consents",
+    "match": {
+      "branch": "against-script",
+      "step": 0
+    },
+    "note": "A script's consent is membership in the view's consents — the consent key having signed — never the collection policy holding."
   },
     {
     "id": "9.re-point",
     "story": 9,
     "bullet": "Money",
-    "clause": "they re-point the channel to a new payee and halve the balance in one step",
+    "clause": "Alice and Bob re-point the key channel to a new payee and halve the balance in one step.",
     "kind": "post-state",
     "decl": "stepFn",
     "arm": ".mutual",
@@ -1839,13 +1884,13 @@
         }
       }
     },
-    "note": "Where the halved 30 goes is not modelled (C-11). The result is whatever both signed; I7 states it exactly."
+    "note": "Where the halved 30 goes is not modelled (C-11). The result is whatever both consented to; I7 states it exactly."
   },
     {
     "id": "9.end-instantly",
     "story": 9,
     "bullet": "Money",
-    "clause": "or end it instantly",
+    "clause": "On the script channel, Alice's key and Bob's cold key end it instantly, no notice period, 40 to Bob and 60 to Alice.",
     "kind": "post-state",
     "decl": "stepFn",
     "arm": ".mutual",
@@ -1853,7 +1898,8 @@
     "gone": true,
     "match": {
       "step": 1
-    }
+    },
+    "note": "The 40/60 split is the stories' narration of where the value goes; the model records only the channel leaving the ledger (C-11)."
   },
     {
     "id": "9.alice-alone",
@@ -1864,9 +1910,9 @@
     "reason": "notAuthorised",
     "decl": "stepFn",
     "arm": ".mutual",
-    "text": "keySigned v c.consts.payee",
+    "text": "consents v c.consts.payee",
     "match": {
-      "branch": "alice-alone",
+      "branch": "one-signature",
       "step": 0
     }
   },
@@ -1879,27 +1925,40 @@
     "reason": "notAuthorised",
     "decl": "stepFn",
     "arm": ".mutual",
-    "text": "keySigned v c.consts.payer",
+    "text": "consents v c.consts.payer",
     "match": {
-      "branch": "bob-alone",
-      "step": 0
+      "branch": "one-signature",
+      "step": 1
     }
   },
     {
     "id": "9.against-script",
     "story": 9,
     "bullet": "Fails closed",
-    "clause": "Alice against Bob's script position is refused `notAuthorised` however the policy stands",
+    "clause": "Alice against Bob's script position without the consent key is refused `notAuthorised`",
     "kind": "refusal",
     "reason": "notAuthorised",
     "decl": "stepFn",
     "arm": ".mutual",
-    "text": "keySigned v c.consts.payee",
+    "text": "consents v c.consts.payee",
     "match": {
       "branch": "against-script",
-      "step": 1
+      "step": 0
     },
-    "note": "The script is among the signers (its policy holds on a transaction that releases nothing); keySigned still fails."
+    "note": "The script is among the signers (its policy holds on a transaction that releases nothing) but not in the view's consents; the fork pins the whole view."
+  },
+    {
+    "id": "9.draws-nothing",
+    "story": 9,
+    "bullet": "Fails closed",
+    "clause": "even though a transaction that draws nothing satisfies the policy",
+    "kind": "structure",
+    "decl": "view",
+    "text": "policyHolds env tx",
+    "match": {
+      "branch": "against-script",
+      "step": 0
+    }
   },
     {
     "id": "9.in-batch",
@@ -1922,17 +1981,32 @@
     "bullet": "Shows",
     "clause": "nothing is impossible bilaterally",
     "kind": "omission",
-    "note": "Interpretation of `.mutual next`: any continuation, no further check."
+    "note": "Interpretation of `.mutual next`: any continuation, no further check beyond both consents."
   },
     {
-    "id": "9.unilateral",
+    "id": "9.script-can-agree",
     "story": 9,
     "bullet": "Shows",
-    "clause": "the machine only constrains unilateral moves",
-    "kind": "omission",
-    "note": "Interpretation."
+    "clause": "and a script payee can still agree",
+    "kind": "verdict",
+    "decl": "consents_script",
+    "match": {
+      "step": 1
+    }
   },
     {
+    "id": "9.cold-key",
+    "story": 9,
+    "bullet": "Shows",
+    "clause": "with its cold key, never through its collection policy",
+    "kind": "structure",
+    "decl": "Policy",
+    "text": "consentKey : Key",
+    "match": {
+      "step": 1
+    }
+  },
+      {
     "id": "10.chain",
     "story": 10,
     "bullet": "Who",
@@ -2016,7 +2090,8 @@
               "noticePeriod": 10
             },
             "carveOut": 0,
-            "minSweep": 10
+            "minSweep": 10,
+            "consentKey": 2
           }
         ]
       },
@@ -2040,7 +2115,8 @@
               "noticePeriod": 10
             },
             "carveOut": 0,
-            "minSweep": 10
+            "minSweep": 10,
+            "consentKey": 3
           }
         ]
       }

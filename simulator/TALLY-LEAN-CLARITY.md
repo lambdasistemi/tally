@@ -44,10 +44,34 @@ cell). C-04 is settled by the stories file now: the fork plays it as written.
 
 ## Decisions the Lean left open
 
+## The consent slice (third pass)
+
+The Lean changed again (b279586): `Policy` gained `consentKey` (D-018), `StepView`
+gained `consents`, and `consents` replaced `keySigned` — a key consents by its
+signature, a script when its policy's consent key signed; the `.mutual` arm now
+requires `consents v payer ∧ consents v payee`. The goals file dropped
+`keySigned_iff` and `mutual_key_only`, added `consents_key`, `consents_script`,
+`not_mutual_of_isMutual_false` and `mutual_needs_consent`, and restated
+`mutual_requires_both`, `released_eq_releasedBy`, `releasedAll_eq_drawn`,
+`script_release_bounded` and `mutual_ok_iff`. Both gates were run against the new
+Lean with the simulator unchanged and seen red for exactly the changed surfaces:
+the guard table listed the two old `keySigned` sites, the transcribed-defs list
+diverged, every story-9 clause and pin quoted the removed names, and the driver
+did not compile. After this pass's transcription the corpus regenerated at sha256
+69cb4f1b… (2288 step cells, 371 transaction cells), all 47 story transaction
+steps found their cell and agreed on the first comparison, and the self-tests red
+every mutant (61 scenario, 19 trace) — including two new ones for the new guard,
+'a script consents whenever its policy holds' and 'consentKey ignored', each
+redding story 9's against-script fork. Story 9 was rewritten around story 6's
+script channel: its consent-key value is the cast's own key (C-29), and its
+against-script fork pins the whole view (C-25).
+
+## Decisions the Lean left open
+
 | id | what the Lean does not decide | decided | source |
 |---|---|---|---|
 | C-01 | There is no opening step: `Channel` exists, `stepFn` only continues or ends one. | Every story seeds its channels (`seed` in the scenario; the tree's root is "the channels as the story opens"); free play seeds story 1's channels. An "open" is not a Lean step and exhibits nothing. | simulator |
-| C-02 | The cast, the keys, the script ids, the tags. | Alice 1, Bob 2 (script 20), Carol 3 (script 30), Kay 4, Mallory 5; the unnamed "second payer" of story 5 is key 7; tags 1–7 per story. `certKey` is the payer's key for key payers (1, 7) and the human behind a script payer (2 for Bob's script, 3 for Carol's). | stories; the choices are the simulator's |
+| C-02 | The cast, the keys, the script ids, the tags. | Alice 1, Bob 2 (script 20), Carol 3 (script 30), Kay 4, Mallory 5; the unnamed "second payer" of story 5 is key 7; tags 1–7 per story. `certKey` is the payer's key for key payers (1, 7) and the human behind a script payer (2 for Bob's script, 3 for Carol's). Consent keys follow the same cast: Bob's script's `consentKey` is 2 (Bob's cold key), Carol's script's is 3 (C-29). | stories; the choices are the simulator's |
 | C-03 | Story 10's "every position a script": Alice's payer position and the payee of Carol's payable. | Alice stays a key payer (she funds); Carol's payable closes the loop to Alice (tag 3, payee key 1) since the stories name no fourth party. Read "every swept position is a script". | stories, simulator |
 | C-04 | Story 1 originally said "presenting the 50 certificate after drawing 70 draws nothing"; `stepFn` refuses `cert.spent < d + n` = `50 < 70 + 0` → `beyondCertified`, even for a draw of 0. | **Settled by the stories file** (second pass): it now says the 50 certificate is refused `beyondCertified` and the 70 re-presented draws nothing. The fork plays exactly that; F-2 below is closed. | story, settled |
 | C-05 | Story 2 names `reclaim_not_early` on a refused reclaim; the theorem quantifies over accepted reclaims (`= .ok none`). | Atom `2.reclaim-theorem` is an **omission** (over-attribution); story 3's accepted reclaim exhibits it. | stories vs goals |
@@ -69,7 +93,8 @@ cell). C-04 is settled by the stories file now: the fork plays it as written.
 | C-21 | What a lamp "shows": a theorem is proved for every step; nothing says which step exhibits it. | The exhibit rule per declaration is in `THEOREMS[].exhibit` and the properties' antecedents (`PROPERTIES` in `tally-core.mjs`); pinned as `expect.exhibits` on every transaction step of every branch. Rows range over the evaluated prefix of a transaction (`stepAll` stops at the first refusal). | simulator |
 | C-22 | The theorem numbering: T19 was folded into T13 and never stated; the lemmas (`script_in_view`, `sweep_accepted`, `stepAll_ok_of_mem`, `exists_release_pos`, `policy_of_release`, `hasTag_iff`, `nodupTags_cons`, `nodupTags_ne`) have no T-number. | Lamps T1–T18, T20, T21 follow the register; the lemmas are lamps L1–L4. The page says T19 does not exist. `exists_release_pos` is **exhibits only** (both sides of the lemma come from the record's own list; no record can violate it). | register, simulator |
 | C-23 | `drawnOf` is a `def` of the goals file, not a claim. | Transcribed and listed in `TRANSCRIBED_DEFS`; no checker row (the gate requires theorem rows for theorems and transcription entries for defs, both ways). | simulator |
-| C-25 | `keySigned` reads the same signers list `stepFn`'s other arms read; the view still lists a script whose policy holds, but a mutual ignores it. | Story 9's against-script fork shows the script among the signers (its policy holds trivially: nothing released) and the mutual still refused; the narration says so. | Lean |
+| C-25 | `consents` reads the signers for a key and the view's `consents` for a script; the view still lists a script whose policy holds among the signers, but lists it in `consents` only when its policy's consent key signed. | Story 9's against-script fork pins the whole view: script 20 among the signers, absent from `consents`, the mutual refused; the narration says so. | Lean |
+| C-29 | The Lean fixes `consentKey`'s role (the payee's cold key, the key that may rewrite the policy — D-018) but names no value. | Bob's script (20) consents by key 2, Carol's script (30) by key 3 — the cast's own keys, the stories' choice; every scenario seed and the driver's grids seed those values. | stories |
 | C-26 | `mutualNotSolo` is checked before the view is built and after `nodupTags`; a batch that is both duplicate-tagged and carries a mutual is `duplicateChannel`. | The record carries `nodup` and `solo`; sub-steps are evaluated only when both pass (no view exists otherwise, so no per-step row is exhibited). The clause gate ties a `mutualNotSolo` refusal to `solo = false`. | Lean, simulator |
 | C-27 | The audit's F02 and F04 witnesses were described to this seat in one line each; the audit report was not an input. | F02 is reconstructed as two script payees (20, 30) each drawing 3 and one fund of 3 into a channel of a third key payer that both policies name (`txgrid.f02.*`, refused `notAuthorised`; a solo variant likewise). F04 ("branching") is read as the `txFn` branch: a mutual solo by keys (accepted, with and without a continuation), inside a batch (`mutualNotSolo`), against a script payee and a script payer (`notAuthorised`). If the audit's F04 was something else, the corpus does not carry it. | coordinator, simulator |
 | C-28 | A policy's `destination` is a full `Constants`; the page cannot compose one by hand beyond naming a channel already on the ledger. | The by-hand policy form takes a tag and pins that channel's constants; a destination that names no ledger channel is expressible only in a scenario file. | simulator |
@@ -81,7 +106,7 @@ cell). C-04 is settled by the stories file now: the fork plays it as written.
 - **F-2 (from C-04).** Closed: the stories file now states the refusal and the zero re-presentation separately.
 - **F-3 (from C-09).** Anyone can fund a script-payer channel with no key. Recorded as permitted; the design owner may want a ruling on whether a donation should require the script's policy to name a funder.
 - **F-4 (from C-14).** `mutual next` can re-tag a channel onto an existing tag; the Lean's `nodupTags` only guards one transaction. Whether a ledger-level uniqueness is intended is not stated. The repair slice made `mutual` solo and key-only but did not touch the continuation's tag.
-- **F-5 (from C-25).** `mutual_requires_both` and `mutual_key_only` are both exhibited by every accepted mutual and stated for the same antecedent; the two lamps can never disagree. Not a defect; a register note.
+- **F-5 (from C-25).** `mutual_requires_both` and `mutual_ok_iff` state the same consent antecedent (`consents v payer ∧ consents v payee`) over the same accepting branch; the two lamps can never disagree. Not a defect; a register note.
 
 ## Campaign status
 

@@ -75,7 +75,8 @@
             "noticePeriod": 10
           },
           "carveOut": 0,
-          "minSweep": 10
+          "minSweep": 10,
+          "consentKey": 2
         }
       ]
     ],
@@ -148,7 +149,9 @@
           "fund_ok_iff",
           "fund_only_funds",
           "hasTag_iff",
-          "keySigned_iff",
+          "consents_key",
+          "consents_script",
+          "not_mutual_of_isMutual_false",
           "min_sweep_enforced",
           "no_serial_hop",
           "nodupTags_cons",
@@ -242,7 +245,9 @@
               "draw_ok_iff",
               "exists_release_pos",
               "hasTag_iff",
-              "keySigned_iff",
+              "consents_key",
+              "consents_script",
+              "not_mutual_of_isMutual_false",
               "nodupTags_cons",
               "nodupTags_ne",
               "txFn_ok_iff"
@@ -292,7 +297,9 @@
               "draw_ok_iff",
               "exists_release_pos",
               "hasTag_iff",
-              "keySigned_iff",
+              "consents_key",
+              "consents_script",
+              "not_mutual_of_isMutual_false",
               "nodupTags_cons",
               "nodupTags_ne",
               "txFn_ok_iff"
@@ -375,7 +382,9 @@
               "draw_ok_iff",
               "exists_release_pos",
               "hasTag_iff",
-              "keySigned_iff",
+              "consents_key",
+              "consents_script",
+              "not_mutual_of_isMutual_false",
               "nodupTags_cons",
               "nodupTags_ne",
               "txFn_ok_iff"
@@ -461,7 +470,9 @@
               "draw_ok_iff",
               "exists_release_pos",
               "hasTag_iff",
-              "keySigned_iff",
+              "consents_key",
+              "consents_script",
+              "not_mutual_of_isMutual_false",
               "nodupTags_cons",
               "nodupTags_ne",
               "txFn_ok_iff"
@@ -509,7 +520,9 @@
               "fund_ok_iff",
               "fund_only_funds",
               "hasTag_iff",
-              "keySigned_iff",
+              "consents_key",
+              "consents_script",
+              "not_mutual_of_isMutual_false",
               "nodupTags_cons",
               "payer_steps_require_payer",
               "releasedAll_eq_drawn",

@@ -365,7 +365,7 @@ const setPath = (obj, path, v) => { const o = clone(obj); const ps = path.split(
 check('exact Nat: every entry point refuses a corrupted or out-of-bound value by name, and every sum that would leave the bound', () => {
   const lines = []; const problems = [];
   const ledger = { channels: [CH(1, K(1), K(2), 1, 100), CH(2, S(20), K(3), 2, 50)] };
-  const env = [[20, { destination: CH(2, S(20), K(3), 2, 50).consts, carveOut: 0, minSweep: 10 }]];
+  const env = [[20, { destination: CH(2, S(20), K(3), 2, 50).consts, carveOut: 0, minSweep: 10, consentKey: 2 }]];
   const req = { steps: [[1, { draw: { n: 40, cert: { key: 1, tag: 1, spent: 40 } } }]], keySigners: [2], lower: 5, upper: 5 };
   let n = 0;
   const expect = (label, r, reason, field) => { n++; if (!(r && r.ok === false && r.boundary === true && r.reason === reason && (field === undefined || r.field === field))) problems.push(label + ': expected ' + reason + '/' + field + ', got ' + (r ? r.reason + '/' + r.field + (r.boundary ? '' : ' (not a boundary refusal)') : 'nothing')); };
@@ -388,11 +388,12 @@ check('exact Nat: every entry point refuses a corrupted or out-of-bound value by
   // step: the env
   expect('env duplicate script', core.step(ledger, [[20, env[0][1]], [20, env[0][1]]], req), 'invalid-policy', 'env[1].s');
   const dest = CH(2, S(20), K(3), 2, 50).consts;
-  expect('env destination tag −1', core.step(ledger, [[20, { destination: { ...dest, tag: -1 }, carveOut: 0, minSweep: 0 }]], req), 'invalid-nat', 'env[0].policy.destination.tag');
-  expect('env destination payer bad', core.step(ledger, [[20, { destination: { ...dest, payer: { key: { k: 'x' } } }, carveOut: 0, minSweep: 0 }]], req), 'invalid-nat', 'env[0].policy.destination.payer.key.k');
-  expect('env destination stranger', core.step(ledger, [[20, { destination: { ...dest, extra: 1 }, carveOut: 0, minSweep: 0 }]], req), 'invalid-policy', 'env[0].policy.destination.extra');
+  expect('env destination tag −1', core.step(ledger, [[20, { destination: { ...dest, tag: -1 }, carveOut: 0, minSweep: 0, consentKey: 0 }]], req), 'invalid-nat', 'env[0].policy.destination.tag');
+  expect('env destination payer bad', core.step(ledger, [[20, { destination: { ...dest, payer: { key: { k: 'x' } } }, carveOut: 0, minSweep: 0, consentKey: 0 }]], req), 'invalid-nat', 'env[0].policy.destination.payer.key.k');
+  expect('env destination stranger', core.step(ledger, [[20, { destination: { ...dest, extra: 1 }, carveOut: 0, minSweep: 0, consentKey: 0 }]], req), 'invalid-policy', 'env[0].policy.destination.extra');
   expect('env destinations (the old shape)', core.step(ledger, [[20, { destinations: [2], carveOut: 0, minSweep: 0 }]], req), 'invalid-policy', 'env[0].policy.destinations');
-  expect('env carveOut 2^53', core.step(ledger, [[20, { destination: dest, carveOut: NAT_MAX + 1, minSweep: 0 }]], req), 'invalid-nat', 'env[0].policy.carveOut');
+  expect('env carveOut 2^53', core.step(ledger, [[20, { destination: dest, carveOut: NAT_MAX + 1, minSweep: 0, consentKey: 0 }]], req), 'invalid-nat', 'env[0].policy.carveOut');
+  expect('env consentKey not a Nat', core.step(ledger, [[20, { destination: dest, carveOut: 0, minSweep: 0, consentKey: 'x' }]], req), 'invalid-nat', 'env[0].policy.consentKey');
   expect('env stranger', core.step(ledger, [[20, { destination: dest, carveOut: 0, minSweep: 0, fee: 1 }]], req), 'invalid-policy', 'env[0].policy.fee');
   // step: the request
   expect('req unknown step ctor', core.step(ledger, env, setPath(req, 'steps.0.1', { steal: {} })), 'invalid-action', 'tx.steps[0].step.steal');
@@ -409,7 +410,7 @@ check('exact Nat: every entry point refuses a corrupted or out-of-bound value by
   expect('replay origin corrupted, empty list', core.replay(setPath(ledger, 'channels.0.balance', -1), env, []), 'invalid-nat', 'ledger.channels[0].balance');
   expect('replay env corrupted', core.replay(ledger, [[1.5, env[0][1]]], []), 'invalid-nat', 'env[0].s');
   // stepFnChecked / txFnChecked: the raw Lean entry points
-  const view = { signers: [K(2)], lower: 5, upper: 5 };
+  const view = { signers: [K(2)], consents: [], lower: 5, upper: 5 };
   const tryB = (fn) => { try { fn(); return null; } catch (e) { return e && e.boundary ? { ok: false, boundary: true, reason: e.reason, field: e.field } : { ok: false, reason: 'threw: ' + e.message }; } };
   expect('stepFn view stranger', tryB(() => core.stepFnChecked({ ...view, x: 1 }, ledger.channels[0], req.steps[0][1])), 'invalid-tx', 'view.x');
   expect('stepFn view signer bad', tryB(() => core.stepFnChecked({ ...view, signers: [{ key: { k: -1 } }] }, ledger.channels[0], req.steps[0][1])), 'invalid-nat', 'view.signers[0].key.k');
@@ -418,7 +419,7 @@ check('exact Nat: every entry point refuses a corrupted or out-of-bound value by
   const tx = { steps: [[ledger.channels[0], req.steps[0][1]]], keySigners: [2], lower: 5, upper: 5 };
   expect('txFn tx stranger', tryB(() => core.txFnChecked(env, { ...tx, memo: 1 })), 'invalid-tx', 'tx.memo');
   expect('txFn tx channel bad', tryB(() => core.txFnChecked(env, setPath(tx, 'steps.0.0.balance', -1))), 'invalid-nat', 'tx.steps[0].channel.balance');
-  expect('txFn env bad', tryB(() => core.txFnChecked([[20, { destination: 'x', carveOut: 0, minSweep: 0 }]], tx)), 'invalid-policy', 'env[0].policy.destination');
+  expect('txFn env bad', tryB(() => core.txFnChecked([[20, { destination: 'x', carveOut: 0, minSweep: 0, consentKey: 0 }]], tx)), 'invalid-policy', 'env[0].policy.destination');
   // sums that would leave the bound: refused by name, never rounded
   const big = { channels: [CH(1, K(1), K(2), 1, NAT_MAX)] };
   expect('fund at the bound', core.step(big, [], { steps: [[1, { fund: { n: 1 } }]], keySigners: [1], lower: 0, upper: 0 }), 'invalid-nat', 'balance+n');
@@ -432,8 +433,8 @@ check('exact Nat: every entry point refuses a corrupted or out-of-bound value by
   expect('notice: upper + noticePeriod at the bound', core.step({ channels: [CH(1, K(1), K(2), 1, 5)] }, [], { steps: [[1, { notice: { noticeEnds: NAT_MAX } }]], keySigners: [1], lower: 0, upper: NAT_MAX }), 'invalid-nat', 'upper+noticePeriod');
   const twoScript = { channels: [CH(1, K(1), S(20), 1, NAT_MAX), CH(2, K(1), S(20), 1, NAT_MAX)] };
   const cert = (tag) => ({ key: 1, tag, spent: NAT_MAX });
-  expect('drawnFrom: two draws whose sum leaves the bound', core.step(twoScript, [[20, { destination: dest, carveOut: 0, minSweep: 0 }]], { steps: [[1, { draw: { n: NAT_MAX, cert: cert(1) } }], [2, { draw: { n: 1, cert: cert(2) } }]], keySigners: [], lower: 0, upper: 0 }), 'invalid-nat', 'drawnFrom');
-  expect('fundedInto + carveOut at the bound', core.step({ channels: [CH(1, K(1), S(20), 1, 100), CH(2, S(20), K(3), 2, 0)] }, [[20, { destination: dest, carveOut: NAT_MAX, minSweep: 0 }]], { steps: [[1, { draw: { n: 1, cert: { key: 1, tag: 1, spent: 1 } } }], [2, { fund: { n: 1 } }]], keySigners: [], lower: 0, upper: 0 }), 'invalid-nat', 'fundedInto+carveOut');
+  expect('drawnFrom: two draws whose sum leaves the bound', core.step(twoScript, [[20, { destination: dest, carveOut: 0, minSweep: 0, consentKey: 2 }]], { steps: [[1, { draw: { n: NAT_MAX, cert: cert(1) } }], [2, { draw: { n: 1, cert: cert(2) } }]], keySigners: [], lower: 0, upper: 0 }), 'invalid-nat', 'drawnFrom');
+  expect('fundedInto + carveOut at the bound', core.step({ channels: [CH(1, K(1), S(20), 1, 100), CH(2, S(20), K(3), 2, 0)] }, [[20, { destination: dest, carveOut: NAT_MAX, minSweep: 0, consentKey: 0 }]], { steps: [[1, { draw: { n: 1, cert: { key: 1, tag: 1, spent: 1 } } }], [2, { fund: { n: 1 } }]], keySigners: [], lower: 0, upper: 0 }), 'invalid-nat', 'fundedInto+carveOut');
   // parseNat and the corpus verifier
   n++; if (core.parseNat('9007199254740991') !== NAT_MAX) problems.push('parseNat rejects the bound');
   n++; if (core.parseNat('9007199254740992') !== null) problems.push('parseNat accepts 2^53');
@@ -468,7 +469,7 @@ check('generator: 400 seeded random transactions over random ledgers never throw
     const nCh = 1 + rnd(3);
     const channels = []; for (let t = 1; t <= nCh; t++) channels.push({ consts: { tag: t, certKey: 1 + rnd(3), payer: cred(), payee: cred(), noticePeriod: rnd(15) }, stage: stage(), balance: rnd(120) });
     const ledger = { channels };
-    const env = [[20, { destination: pick(ledger.channels).consts, carveOut: rnd(3), minSweep: rnd(12) }], [30, { destination: rnd(2) ? pick(ledger.channels).consts : { ...pick(ledger.channels).consts, certKey: 99 }, carveOut: 0, minSweep: rnd(5) }]];
+    const env = [[20, { destination: pick(ledger.channels).consts, carveOut: rnd(3), minSweep: rnd(12), consentKey: 2 }], [30, { destination: rnd(2) ? pick(ledger.channels).consts : { ...pick(ledger.channels).consts, certKey: 99 }, carveOut: 0, minSweep: rnd(5), consentKey: 3 }]];
     // one request against the ledger it will meet (a channel the previous transaction removed is not referenced by tag)
     const genReq = ledger => {
       // distinct channels most of the time (one in twelve transactions repeats a tag, to reach duplicateChannel)
@@ -532,10 +533,10 @@ check('generator: 400 seeded random transactions over random ledgers never throw
 check('lamps: every theorem row reds on a fabricated record that violates it (or is listed with the mutant that reds it)', () => {
   const lines = []; const problems = [];
   const ch = CH(1, K(1), K(2), 1, 100), chS = CH(1, K(1), S(20), 1, 100), chB = CH(2, S(20), K(3), 2, 50);
-  const view = { signers: [K(1), K(2)], lower: 5, upper: 5 };
+  const view = { signers: [K(1), K(2)], consents: [], lower: 5, upper: 5 };
   const cert = { key: 1, tag: 1, spent: 40 };
   const sub = (i, channel, step, result, kind) => ({ i, tag: channel.consts.tag, channel, step, kind: kind || core.stepKind(step), result });
-  const base = (subs, extra) => ({ ok: true, reason: null, tx: { steps: subs.map(s => [s.channel, s.step]), keySigners: [1, 2], lower: 5, upper: 5 }, env: [[20, { destination: chB.consts, carveOut: 0, minSweep: 10 }]], view, subs, result: subs.map(s => s.result.ok), kinds: subs.map(s => s.kind), nodup: true, solo: true, ...(extra || {}) });
+  const base = (subs, extra) => ({ ok: true, reason: null, tx: { steps: subs.map(s => [s.channel, s.step]), keySigners: [1, 2], lower: 5, upper: 5 }, env: [[20, { destination: chB.consts, carveOut: 0, minSweep: 10, consentKey: 2 }]], view, subs, result: subs.map(s => s.result.ok), kinds: subs.map(s => s.kind), nodup: true, solo: true, ...(extra || {}) });
   const V = {
     draw_no_premium: base([sub(0, ch, { draw: { n: 40, cert } }, { ok: { ...ch, stage: { active: { drawn: 40 } }, balance: 61 } })]),
     draw_bounded_by_cert: base([sub(0, ch, { draw: { n: 41, cert } }, { ok: { ...ch, stage: { active: { drawn: 41 } }, balance: 59 } })]),
@@ -545,9 +546,9 @@ check('lamps: every theorem row reds on a fabricated record that violates it (or
     constants_preserved: base([sub(0, ch, { fund: { n: 5 } }, { ok: { ...ch, consts: { ...ch.consts, payee: K(9) }, balance: 105 } })]),
     fund_only_funds: base([sub(0, ch, { fund: { n: 5 } }, { ok: { ...ch, balance: 104 } })]),
     settle_bounded: base([sub(0, { ...ch, stage: { underNotice: { drawn: 0, noticeEnds: 50 } } }, { settle: { n: 41, cert } }, { ok: { ...ch, stage: 'settled', balance: 59 } })]),
-    draw_requires_payee: { ...base([sub(0, ch, { draw: { n: 1, cert } }, { ok: { ...ch, stage: { active: { drawn: 1 } }, balance: 99 } })]), view: { signers: [K(1)], lower: 5, upper: 5 } },
-    payer_steps_require_payer: { ...base([sub(0, ch, { fund: { n: 5 } }, { ok: { ...ch, balance: 105 } })]), view: { signers: [K(2)], lower: 5, upper: 5 } },
-    mutual_requires_both: { ...base([sub(0, ch, { mutual: { next: null } }, { ok: null })]), view: { signers: [K(1)], lower: 5, upper: 5 } },
+    draw_requires_payee: { ...base([sub(0, ch, { draw: { n: 1, cert } }, { ok: { ...ch, stage: { active: { drawn: 1 } }, balance: 99 } })]), view: { signers: [K(1)], consents: [], lower: 5, upper: 5 } },
+    payer_steps_require_payer: { ...base([sub(0, ch, { fund: { n: 5 } }, { ok: { ...ch, balance: 105 } })]), view: { signers: [K(2)], consents: [], lower: 5, upper: 5 } },
+    mutual_requires_both: { ...base([sub(0, ch, { mutual: { next: null } }, { ok: null })]), view: { signers: [K(1)], consents: [], lower: 5, upper: 5 } },
     notice_respects_period: base([sub(0, ch, { notice: { noticeEnds: 14 } }, { ok: { ...ch, stage: { underNotice: { drawn: 0, noticeEnds: 14 } } } })]),
     reclaim_not_early: base([sub(0, { ...ch, stage: { underNotice: { drawn: 0, noticeEnds: 6 } } }, 'reclaim', { ok: null })]),
     withdraw_only_after_settle: base([sub(0, ch, 'withdraw', { ok: null })]),
@@ -557,34 +558,34 @@ check('lamps: every theorem row reds on a fabricated record that violates it (or
     stepAll_ok_of_mem: base([sub(0, ch, { fund: { n: 5 } }, { error: 'notAuthorised' })]),
     exists_release_pos: null,   // exhibits only (see STRUCTURAL)
     policy_of_release: null,    // set below
-    pinned_destination: { ...base([sub(0, chS, { draw: { n: 40, cert } }, { ok: { ...chS, stage: { active: { drawn: 40 } }, balance: 60 } }), sub(1, chB, { fund: { n: 10 } }, { ok: { ...chB, balance: 60 } })]), view: { signers: [S(20)], lower: 5, upper: 5 } },
-    min_sweep_enforced: { ...base([sub(0, chS, { draw: { n: 5, cert } }, { ok: { ...chS, stage: { active: { drawn: 5 } }, balance: 95 } }), sub(1, chB, { fund: { n: 5 } }, { ok: { ...chB, balance: 55 } })]), view: { signers: [S(20)], lower: 5, upper: 5 } },
+    pinned_destination: { ...base([sub(0, chS, { draw: { n: 40, cert } }, { ok: { ...chS, stage: { active: { drawn: 40 } }, balance: 60 } }), sub(1, chB, { fund: { n: 10 } }, { ok: { ...chB, balance: 60 } })]), view: { signers: [S(20)], consents: [], lower: 5, upper: 5 } },
+    min_sweep_enforced: { ...base([sub(0, chS, { draw: { n: 5, cert } }, { ok: { ...chS, stage: { active: { drawn: 5 } }, balance: 95 } }), sub(1, chB, { fund: { n: 5 } }, { ok: { ...chB, balance: 55 } })]), view: { signers: [S(20)], consents: [], lower: 5, upper: 5 } },
     hasTag_iff: null, nodupTags_cons: null, nodupTags_ne: null,
     no_serial_hop: base([sub(0, ch, { fund: { n: 5 } }, { ok: { ...ch, balance: 105 } }), sub(1, ch, { draw: { n: 5, cert } }, { ok: { ...ch, stage: { active: { drawn: 5 } }, balance: 100 } })]),
     key_payee_needs_key: { ...base([sub(0, ch, { draw: { n: 5, cert } }, { ok: { ...ch, stage: { active: { drawn: 5 } }, balance: 95 } })]), tx: { steps: [[ch, { draw: { n: 5, cert } }]], keySigners: [], lower: 5, upper: 5 } },
   };
   // the rows that have no fabricated red are structural: the mutant of --selftest that reds each (recorded in the ledger)
   // exists_release_pos is exhibits-only: both sides of the lemma are computed from the record's own list, so no record can violate it
-  const STRUCTURAL = { keySigned_iff: 'core: keySigned always true (both sides of the row read the same view)', exists_release_pos: 'exhibits only — a lemma about the list the record carries; no fabricated record can violate it', hasTag_iff: 'core: hasTag always false', nodupTags_cons: 'core: hasTag always false', nodupTags_ne: 'core: nodupTags always true' };
+  const STRUCTURAL = { consents_key: "core: a key's consent is defined as its membership in the signers (both sides of the row read the same view)", consents_script: "core: a script's consent is defined as its membership in the consents list", not_mutual_of_isMutual_false: 'core: isMutual and the step kind are the same function of the step', exists_release_pos: 'exhibits only — a lemma about the list the record carries; no fabricated record can violate it', hasTag_iff: 'core: hasTag always false', nodupTags_cons: 'core: hasTag always false', nodupTags_ne: 'core: nodupTags always true' };
   // sweep rows: fabricated wrong result
   const sweepRec = (a, b, keys) => ({ ...base([sub(0, a, { draw: { n: 40, cert } }, { ok: { ...a, stage: { active: { drawn: 40 } }, balance: 60 } }), sub(1, b, { fund: { n: 40 } }, { ok: { ...b, balance: 90 } })]), tx: { steps: [[a, { draw: { n: 40, cert } }], [b, { fund: { n: 40 } }]], keySigners: keys, lower: 5, upper: 5 }, result: [{ ...a, stage: { active: { drawn: 40 } }, balance: 60 }, { ...b, balance: 89 }] });
-  V.sweep_needs_no_key = { ...sweepRec(chS, chB, []), view: { signers: [S(20)], lower: 5, upper: 5 } };
-  V.sweep_with_key = { ...sweepRec(ch, CH(2, K(2), K(3), 2, 50), [2]), view: { signers: [K(2)], lower: 5, upper: 5 } };
-  V.policy_of_release = { ...base([sub(0, chS, { draw: { n: 40, cert } }, { ok: { ...chS, stage: { active: { drawn: 40 } }, balance: 60 } })]), env: [[20, { destination: core.DEFAULT_POLICY.destination, carveOut: 0, minSweep: 0 }]], view: { signers: [S(20)], lower: 5, upper: 5 } };
+  V.sweep_needs_no_key = { ...sweepRec(chS, chB, []), view: { signers: [S(20)], consents: [], lower: 5, upper: 5 } };
+  V.sweep_with_key = { ...sweepRec(ch, CH(2, K(2), K(3), 2, 50), [2]), view: { signers: [K(2)], consents: [], lower: 5, upper: 5 } };
+  V.policy_of_release = { ...base([sub(0, chS, { draw: { n: 40, cert } }, { ok: { ...chS, stage: { active: { drawn: 40 } }, balance: 60 } })]), env: [[20, { destination: core.DEFAULT_POLICY.destination, carveOut: 0, minSweep: 0, consentKey: 0 }]], view: { signers: [S(20)], consents: [], lower: 5, upper: 5 } };
   // the rows of the repair slice
   V.cert_wrong_key_refused = { ...base([sub(0, ch, { draw: { n: 1, cert: { ...cert, key: 9 } } }, { error: 'notAuthorised' })]), ok: false, reason: 'notAuthorised', result: undefined };
-  V.mutual_key_only = { ...base([sub(0, chS, { mutual: { next: null } }, { ok: null })]), view: { signers: [K(1), S(20)], lower: 5, upper: 5 } };
+  V.mutual_needs_consent = { ...base([sub(0, chS, { mutual: { next: null } }, { ok: null })]), tx: { steps: [[chS, { mutual: { next: null } }]], keySigners: [1], lower: 5, upper: 5 }, view: { signers: [K(1), S(20)], consents: [], lower: 5, upper: 5 } };
   V.stepAll_of_txFn = { ...base([sub(0, ch, { fund: { n: 5 } }, { ok: { ...ch, balance: 105 } })]), result: [{ ...ch, balance: 106 }] };
   V.released_eq_releasedBy = base([sub(0, chS, { draw: { n: 40, cert } }, { ok: { ...chS, stage: { active: { drawn: 40 } }, balance: 59 } })]);
   V.releasedAll_eq_drawn = { ...base([sub(0, chS, { draw: { n: 40, cert } }, { ok: { ...chS, stage: { active: { drawn: 40 } }, balance: 60 } })]), result: [{ ...chS, stage: { active: { drawn: 40 } }, balance: 59 }] };
-  V.script_release_bounded = { ...base([sub(0, chS, { draw: { n: 40, cert } }, { ok: { ...chS, stage: { active: { drawn: 40 } }, balance: 60 } }), sub(1, chB, { fund: { n: 10 } }, { ok: { ...chB, balance: 60 } })]), view: { signers: [S(20)], lower: 5, upper: 5 } };
+  V.script_release_bounded = { ...base([sub(0, chS, { draw: { n: 40, cert } }, { ok: { ...chS, stage: { active: { drawn: 40 } }, balance: 60 } }), sub(1, chB, { fund: { n: 10 } }, { ok: { ...chB, balance: 60 } })]), view: { signers: [S(20)], consents: [], lower: 5, upper: 5 } };
   V.fund_ok_iff = base([sub(0, ch, { fund: { n: 5 } }, { ok: { ...ch, balance: 104 } })]);
   V.draw_ok_iff = base([sub(0, ch, { draw: { n: 101, cert: { ...cert, spent: 200 } } }, { ok: { ...ch, stage: { active: { drawn: 101 } }, balance: 0 } })]);
   V.notice_ok_iff = base([sub(0, ch, { notice: { noticeEnds: 14 } }, { ok: { ...ch, stage: { underNotice: { drawn: 0, noticeEnds: 14 } } } })]);
   V.settle_ok_iff = base([sub(0, { ...ch, stage: { underNotice: { drawn: 0, noticeEnds: 50 } } }, { settle: { n: 10, cert } }, { ok: { ...ch, stage: { underNotice: { drawn: 0, noticeEnds: 50 } }, balance: 90 } })]);
   V.withdraw_ok_iff = base([sub(0, { ...ch, stage: 'settled' }, 'withdraw', { ok: { ...ch, stage: 'settled' } })]);
   V.reclaim_ok_iff = base([sub(0, { ...ch, stage: { underNotice: { drawn: 0, noticeEnds: 6 } } }, 'reclaim', { ok: null })]);
-  V.mutual_ok_iff = { ...base([sub(0, ch, { mutual: { next: null } }, { ok: null })]), view: { signers: [K(1)], lower: 5, upper: 5 } };
+  V.mutual_ok_iff = { ...base([sub(0, ch, { mutual: { next: null } }, { ok: null })]), view: { signers: [K(1)], consents: [], lower: 5, upper: 5 } };
   V.txFn_ok_iff = { ...base([sub(0, ch, { fund: { n: 5 } }, { ok: { ...ch, balance: 105 } }), sub(1, ch, { fund: { n: 5 } }, { ok: { ...ch, balance: 105 } })]) };
   const goalNames = goalTheorems();
   const lampNames = core.THEOREMS.flatMap(t => t.lean);
@@ -749,7 +750,8 @@ mutant('scenarios: an emptied directory is red, never green', /FAIL  stories: [\
 mutant('core: the story loop suppressed (checkScenario runs no trunk steps)', /FAIL  stories: [\s\S]*(departs after trunk step \d+, which does not exist|steps 0)/, withCore('  const timeline = runBranch(root, sc.steps || [], label);', '  const timeline = runBranch(root, [], label);'));
 // the repair slice
 mutant('core: hasMutual always false (a mutual inside a batch is accepted)', /FAIL  stories: [\s\S]*expected refusal mutualNotSolo, got/, withCore("const hasMutual = l => l.some(([, st]) => isMutual(st));", 'const hasMutual = l => false;'));
-mutant('core: keySigned satisfied by a script in the view (a script consents to a mutual)', /FAIL  stories: [\s\S]*story 9 fork against-script step 1: expected refused, got accepted/, withCore("const keySigned = (v, cr) => ('key' in cr ? memCred(cr, v.signers) : false);", 'const keySigned = (v, cr) => memCred(cr, v.signers);'));
+mutant('core: a script consents whenever its policy holds (the policy stands in for the consent key)', /FAIL  stories: [\s\S]*story 9 fork against-script step 0: expected refused, got accepted/, withCore("const consents = (v, cr) => ('key' in cr ? memCred(cr, v.signers) : v.consents.includes(cr.script.s));", 'const consents = (v, cr) => memCred(cr, v.signers);'));
+mutant('core: consentKey ignored (every mentioned script consents)', /FAIL  stories: [\s\S]*story 9 fork against-script step 0: expected refused, got accepted/, withCore('consents: scriptsMentioned(tx).filter(s => tx.keySigners.includes(envPolicy(env, s).consentKey)),', 'consents: scriptsMentioned(tx),'));
 mutant('core: landedIn compares tags only (the impostor destination collects)', /FAIL  stories: [\s\S]*story 6 fork impostor step 1: expected refused, got accepted/, withCore("return (canon(c.consts) === canon(p.destination) && credEq(c.consts.payer, { script: { s } })) ? st.fund.n : 0;", 'return (c.consts.tag === p.destination.tag && credEq(c.consts.payer, { script: { s } })) ? st.fund.n : 0;'));
 mutant('core: an inversion row that always holds (draw_ok_iff)', /FAIL  lamps: [\s\S]*draw_ok_iff: holds on a record that violates it/, withCore("  draw_ok_iff: rec => iff(rec, 'draw',", "  draw_ok_iff: rec => ({ exhibited: true, holds: true }), draw_ok_iff_unused: rec => iff(rec, 'draw',"));
 mutant('lean: the solo-mutual guard dropped in a scratch copy', /FAIL  guards: [\s\S]*table entry not found in the Lean: mutualNotSolo/, withLean(dir => { const p = join(dir, 'Tally', 'Channel.lean'); writeFileSync(p, replaceOnce(readFileSync(p, 'utf8'), '  else if 1 < tx.steps.length ∧ hasMutual tx.steps then .error .mutualNotSolo\n', '')); }));

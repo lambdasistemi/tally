@@ -25,7 +25,7 @@ deriving instance ToJson for Credential, Constants, Stage, Channel, SpendCert, S
 deriving instance FromJson for Credential, Constants, Stage, Channel, SpendCert, Step, Policy
 
 instance : ToJson StepView :=
-  ⟨fun v => Json.mkObj [("signers", toJson v.signers), ("lower", toJson v.lower), ("upper", toJson v.upper)]⟩
+  ⟨fun v => Json.mkObj [("signers", toJson v.signers), ("consents", toJson v.consents), ("lower", toJson v.lower), ("upper", toJson v.upper)]⟩
 instance : ToJson Tx :=
   ⟨fun t => Json.mkObj [("steps", toJson t.steps), ("keySigners", toJson t.keySigners), ("lower", toJson t.lower), ("upper", toJson t.upper)]⟩
 
@@ -38,7 +38,7 @@ def exceptJson {ε α : Type} [ToJson ε] [ToJson α] : Except ε α → Json
 abbrev EnvTable := List (ScriptId × Policy)
 /-- An unmentioned script's policy: a destination nothing can equal with a script payer, so it pins everything. -/
 def defaultPolicy : Policy :=
-  { destination := { tag := 0, certKey := 0, payer := .key 0, payee := .key 0, noticePeriod := 0 }, carveOut := 0, minSweep := 0 }
+  { destination := { tag := 0, certKey := 0, payer := .key 0, payee := .key 0, noticePeriod := 0 }, carveOut := 0, minSweep := 0, consentKey := 0 }
 def envOf (t : EnvTable) : Env :=
   ⟨fun s => match t.find? (fun r => r.1 == s) with
     | some r => r.2
@@ -59,7 +59,7 @@ def stages : List Stage := [.active 0, .active 40, .underNotice 40 110, .settled
 def balances : List Amount := [0, 30]
 
 def viewsAt (c : Constants) (lower upper : Time) : List StepView :=
-  [⟨[], lower, upper⟩, ⟨[c.payer], lower, upper⟩, ⟨[c.payee], lower, upper⟩, ⟨[c.payer, c.payee], lower, upper⟩]
+  [⟨[], [], lower, upper⟩, ⟨[c.payer], [], lower, upper⟩, ⟨[c.payee], [], lower, upper⟩, ⟨[c.payer, c.payee], [], lower, upper⟩]
 
 def drawnOfStage : Stage → Nat
   | .active d => d
@@ -118,7 +118,7 @@ partial def trace (seed : Nat) (n : Nat) : List Json := Id.run do
        .withdraw, .reclaim, .mutual none]
     let st := pick steps s .withdraw
     s := lcg s
-    let v := pick (viewsAt consts0 lower (lower + 5)) s ⟨[], lower, lower + 5⟩
+    let v := pick (viewsAt consts0 lower (lower + 5)) s ⟨[], [], lower, lower + 5⟩
     cells := stepCell s!"trace.{seed}.{i}" v c st :: cells
     match stepFn v c st with
     | .ok (some c') => c := c'
@@ -141,7 +141,7 @@ def txGrid : List Json := Id.run do
   let mut i := 0
   for carve in [0, 2] do
     for minS in [0, 10] do
-      let env : EnvTable := [(20, { destination := (chB sBob).consts, carveOut := carve, minSweep := minS })]
+      let env : EnvTable := [(20, { destination := (chB sBob).consts, carveOut := carve, minSweep := minS, consentKey := 2 })]
       for n in [9, 10, 11, 40] do
         for m in [n - 3, n - 2, n - 1, n, n + 1] do
           for keys in [[], [1], [2]] do
@@ -160,7 +160,7 @@ def txGrid : List Json := Id.run do
       let impostor : Channel := { chB sBob with consts := { (chB sBob).consts with certKey := 5, payee := .key 5 } }
       let chA30 : Channel := { chA (.script 30) with consts := { (chA (.script 30)).consts with tag := 3 } }
       let third : Channel := { consts := { tag := 4, certKey := 9, payer := .key 9, payee := .key 3, noticePeriod := 10 }, stage := .active 0, balance := 0 }
-      let envF02 : EnvTable := [(20, { destination := third.consts, carveOut := 0, minSweep := 0 }), (30, { destination := third.consts, carveOut := 0, minSweep := 0 })]
+      let envF02 : EnvTable := [(20, { destination := third.consts, carveOut := 0, minSweep := 0, consentKey := 2 }), (30, { destination := third.consts, carveOut := 0, minSweep := 0, consentKey := 3 })]
       let keyed : Channel := chA kBob
       cells := txCell s!"txgrid.f02.{i}" envF02 { steps := [(chA sBob, .draw 3 ⟨1, 1, 40⟩), (chA30, .draw 3 ⟨1, 3, 40⟩), (third, .fund 3)], keySigners := [9], lower := 30, upper := 30 } :: cells
       cells := txCell s!"txgrid.f02solo.{i}" envF02 { steps := [(chA sBob, .draw 3 ⟨1, 1, 40⟩), (third, .fund 3)], keySigners := [9], lower := 30, upper := 30 } :: cells
@@ -177,7 +177,10 @@ def txGrid : List Json := Id.run do
          { steps := [(keyed, .mutual (some { keyed with balance := 7 }))], keySigners := [1, 2], lower := 30, upper := 30 },
          { steps := [(keyed, .mutual none), (chB kBob, .fund 5)], keySigners := [1, 2, 3], lower := 30, upper := 30 },
          { steps := [(chA sBob, .mutual none)], keySigners := [1], lower := 30, upper := 30 },
+         { steps := [(chA sBob, .mutual none)], keySigners := [1, 2], lower := 30, upper := 30 },
+         { steps := [(chA sBob, .mutual (some { chA sBob with balance := 70 }))], keySigners := [1, 2], lower := 30, upper := 30 },
          { steps := [(chB sBob, .mutual none)], keySigners := [1, 3], lower := 30, upper := 30 },
+         { steps := [(chB sBob, .mutual none)], keySigners := [2, 3], lower := 30, upper := 30 },
          { steps := [], keySigners := [], lower := 30, upper := 30 }]
       for tx in extra do
         cells := txCell s!"txgrid.{i}" env tx :: cells

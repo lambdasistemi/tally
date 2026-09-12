@@ -98,7 +98,8 @@
           "draw_requires_payee",
           "drawn_monotone",
           "hasTag_iff",
-          "keySigned_iff",
+          "consents_key",
+          "not_mutual_of_isMutual_false",
           "key_payee_needs_key",
           "nodupTags_cons",
           "stepAll_of_txFn",
@@ -160,7 +161,8 @@
           "draw_requires_payee",
           "drawn_monotone",
           "hasTag_iff",
-          "keySigned_iff",
+          "consents_key",
+          "not_mutual_of_isMutual_false",
           "key_payee_needs_key",
           "nodupTags_cons",
           "stepAll_of_txFn",
@@ -206,7 +208,8 @@
             "exhibits": [
               "draw_ok_iff",
               "hasTag_iff",
-              "keySigned_iff",
+              "consents_key",
+              "not_mutual_of_isMutual_false",
               "nodupTags_cons",
               "txFn_ok_iff"
             ]
@@ -256,7 +259,8 @@
               "draw_requires_payee",
               "drawn_monotone",
               "hasTag_iff",
-              "keySigned_iff",
+              "consents_key",
+              "not_mutual_of_isMutual_false",
               "key_payee_needs_key",
               "nodupTags_cons",
               "stale_cert_moves_nothing",
@@ -303,7 +307,8 @@
             "exhibits": [
               "draw_ok_iff",
               "hasTag_iff",
-              "keySigned_iff",
+              "consents_key",
+              "not_mutual_of_isMutual_false",
               "nodupTags_cons",
               "txFn_ok_iff"
             ]
@@ -378,7 +383,8 @@
               "cert_wrong_tag_refused",
               "draw_ok_iff",
               "hasTag_iff",
-              "keySigned_iff",
+              "consents_key",
+              "not_mutual_of_isMutual_false",
               "nodupTags_cons",
               "txFn_ok_iff"
             ]
@@ -419,7 +425,8 @@
             "exhibits": [
               "draw_ok_iff",
               "hasTag_iff",
-              "keySigned_iff",
+              "consents_key",
+              "not_mutual_of_isMutual_false",
               "nodupTags_cons",
               "txFn_ok_iff"
             ]
@@ -472,7 +479,8 @@
               "cert_wrong_key_refused",
               "draw_ok_iff",
               "hasTag_iff",
-              "keySigned_iff",
+              "consents_key",
+              "not_mutual_of_isMutual_false",
               "nodupTags_cons",
               "txFn_ok_iff"
             ]

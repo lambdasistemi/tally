@@ -1,7 +1,7 @@
 {
   "story": 9,
   "title": "Mutual consent",
-  "goal": "Both sign; the channel can become anything, at once. The machine only constrains unilateral moves.",
+  "goal": "Both consent; the channel can become anything, at once. A key consents by signing; a script consents through the consent key its policy names — Bob's cold key, the one that may rewrite the policy.",
   "params": {
     "noticePeriod": 10
   },
@@ -30,9 +30,56 @@
           }
         },
         "balance": 60
+      },
+      {
+        "consts": {
+          "tag": 8,
+          "certKey": 1,
+          "payer": {
+            "key": {
+              "k": 1
+            }
+          },
+          "payee": {
+            "script": {
+              "s": 20
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 0
+          }
+        },
+        "balance": 100
       }
     ],
-    "policies": [],
+    "policies": [
+      [
+        20,
+        {
+          "destination": {
+            "tag": 2,
+            "certKey": 2,
+            "payer": {
+              "script": {
+                "s": 20
+              }
+            },
+            "payee": {
+              "key": {
+                "k": 3
+              }
+            },
+            "noticePeriod": 10
+          },
+          "carveOut": 0,
+          "minSweep": 10,
+          "consentKey": 2
+        }
+      ]
+    ],
     "certs": [
       {
         "key": 1,
@@ -44,7 +91,7 @@
   "steps": [
     {
       "who": "alice",
-      "say": "Alice and Bob both sign: the channel is re-pointed to Carol as payee and its balance halved to 30, in one step, with no further check.",
+      "say": "Alice and Bob both sign: the key channel is re-pointed to Carol as payee and its balance halved to 30, in one step, with no further check.",
       "tx": {
         "steps": [
           [
@@ -111,12 +158,12 @@
           }
         },
         "exhibits": [
+          "consents_key",
           "hasTag_iff",
-          "keySigned_iff",
-          "mutual_key_only",
           "mutual_ok_iff",
           "mutual_requires_both",
           "nodupTags_cons",
+          "not_mutual_of_isMutual_false",
           "stepAll_of_txFn",
           "stepAll_ok_of_mem",
           "txFn_ok_iff"
@@ -125,11 +172,11 @@
     },
     {
       "who": "alice",
-      "say": "Alice and Carol — now the two parties — end it instantly.",
+      "say": "Now story 6's script channel: Alice's key and Bob's cold key — the policy's consent key — end it instantly, no notice period. The script consented through its consent key; the channel is off the ledger.",
       "tx": {
         "steps": [
           [
-            1,
+            8,
             {
               "mutual": {
                 "next": null
@@ -139,21 +186,24 @@
         ],
         "keySigners": [
           1,
-          3
+          2
         ]
       },
       "expect": {
         "ok": true,
         "gone": [
-          1
+          8
         ],
         "exhibits": [
+          "consents_key",
+          "consents_script",
           "hasTag_iff",
-          "keySigned_iff",
-          "mutual_key_only",
+          "mutual_needs_consent",
           "mutual_ok_iff",
           "mutual_requires_both",
           "nodupTags_cons",
+          "not_mutual_of_isMutual_false",
+          "script_in_view",
           "stepAll_of_txFn",
           "stepAll_ok_of_mem",
           "txFn_ok_iff"
@@ -163,13 +213,13 @@
   ],
   "forks": [
     {
-      "id": "alice-alone",
+      "id": "one-signature",
       "at": -1,
-      "title": "Alice alone",
+      "title": "One signature",
       "steps": [
         {
           "who": "alice",
-          "say": "One signature is not consent.",
+          "say": "Alice's signature alone is not consent.",
           "tx": {
             "steps": [
               [
@@ -189,24 +239,18 @@
             "ok": false,
             "reason": "notAuthorised",
             "exhibits": [
+              "consents_key",
               "hasTag_iff",
-              "keySigned_iff",
               "mutual_ok_iff",
               "nodupTags_cons",
+              "not_mutual_of_isMutual_false",
               "txFn_ok_iff"
             ]
           }
-        }
-      ]
-    },
-    {
-      "id": "bob-alone",
-      "at": -1,
-      "title": "Bob alone",
-      "steps": [
+        },
         {
           "who": "bob",
-          "say": "Nor is the other.",
+          "say": "Nor is Bob's.",
           "tx": {
             "steps": [
               [
@@ -226,10 +270,11 @@
             "ok": false,
             "reason": "notAuthorised",
             "exhibits": [
+              "consents_key",
               "hasTag_iff",
-              "keySigned_iff",
               "mutual_ok_iff",
               "nodupTags_cons",
+              "not_mutual_of_isMutual_false",
               "txFn_ok_iff"
             ]
           }
@@ -239,42 +284,11 @@
     {
       "id": "against-script",
       "at": -1,
-      "title": "Alice against Bob’s script position",
+      "title": "Alice against Bob's script position without the consent key",
       "steps": [
         {
           "who": "alice",
-          "say": "Alice also has a channel whose payee is Bob’s script (tag 8), funded with 50.",
-          "seed": {
-            "add": [
-              {
-                "consts": {
-                  "tag": 8,
-                  "certKey": 1,
-                  "payer": {
-                    "key": {
-                      "k": 1
-                    }
-                  },
-                  "payee": {
-                    "script": {
-                      "s": 20
-                    }
-                  },
-                  "noticePeriod": 10
-                },
-                "stage": {
-                  "active": {
-                    "drawn": 0
-                  }
-                },
-                "balance": 50
-              }
-            ]
-          }
-        },
-        {
-          "who": "alice",
-          "say": "She signs a mutual end of it. The script releases nothing, so its policy holds and it is among the signers — but a mutual needs both participants’ keys, and a script is never key-signed.",
+          "say": "She signs a mutual end of story 6's script channel with her own key only. The script releases nothing, so its policy holds and it is among the signers — but its consent key did not sign, so it has not consented. The record shows script 20 in the signers and not in the consents.",
           "tx": {
             "steps": [
               [
@@ -293,11 +307,28 @@
           "expect": {
             "ok": false,
             "reason": "notAuthorised",
+            "view": {
+              "signers": [
+                {
+                  "key": {
+                    "k": 1
+                  }
+                },
+                {
+                  "script": {
+                    "s": 20
+                  }
+                }
+              ],
+              "consents": []
+            },
             "exhibits": [
+              "consents_key",
+              "consents_script",
               "hasTag_iff",
-              "keySigned_iff",
               "mutual_ok_iff",
               "nodupTags_cons",
+              "not_mutual_of_isMutual_false",
               "script_in_view",
               "txFn_ok_iff"
             ]
@@ -384,19 +415,22 @@
   ],
   "atoms": [
     "9.both-keys",
+    "9.bob-as-script",
     "9.requires-both",
     "9.mutual-theorem",
-    "9.key-only-theorem",
     "9.nothing-else",
-    "9.script-never-consents",
-    "9.script-not-mutualed",
+    "9.consents-guard",
+    "9.consents-theorem",
+    "9.policy-not-consent",
     "9.re-point",
     "9.end-instantly",
     "9.alice-alone",
     "9.bob-alone",
     "9.against-script",
+    "9.draws-nothing",
     "9.in-batch",
     "9.nothing-impossible",
-    "9.unilateral"
+    "9.script-can-agree",
+    "9.cold-key"
   ]
 }

@@ -88,8 +88,8 @@ const LEAN_GUARDS = {
     { decl: 'stepFn', arm: '.settle', mode: 'unless', text: 'c.consts.payee ∈ v.signers' },
     { decl: 'stepFn', arm: '.withdraw', mode: 'unless', text: 'c.consts.payer ∈ v.signers' },
     { decl: 'stepFn', arm: '.reclaim', mode: 'unless', text: 'c.consts.payer ∈ v.signers' },
-    { decl: 'stepFn', arm: '.mutual', mode: 'unless', text: 'keySigned v c.consts.payer' },
-    { decl: 'stepFn', arm: '.mutual', mode: 'unless', text: 'keySigned v c.consts.payee' },
+    { decl: 'stepFn', arm: '.mutual', mode: 'unless', text: 'consents v c.consts.payer' },
+    { decl: 'stepFn', arm: '.mutual', mode: 'unless', text: 'consents v c.consts.payee' },
   ],
   zeroAmount: [{ decl: 'stepFn', arm: '.fund', mode: 'when', text: 'n = 0' }],
   certMismatch: [
@@ -115,11 +115,11 @@ const LEAN_GUARDS = {
   'invalid-nat': [], 'invalid-state': [], 'invalid-action': [], 'invalid-policy': [], 'invalid-tx': [],
 };
 // the definitions of the two Lean files the core transcribes (the gate requires each to be listed here, and nothing else)
-const TRANSCRIBED_DEFS = ['SpendCert.binds', 'keySigned', 'stepFn', 'isMutual', 'hasMutual', 'released', 'releasedAll', 'releasedBy', 'landedIn', 'drawnFrom', 'fundedInto', 'policyHolds', 'scriptsMentioned', 'view', 'hasTag', 'nodupTags', 'stepAll', 'tagOf', 'txFn', 'drawnOf'];
+const TRANSCRIBED_DEFS = ['SpendCert.binds', 'consents', 'stepFn', 'isMutual', 'hasMutual', 'released', 'releasedAll', 'releasedBy', 'landedIn', 'drawnFrom', 'fundedInto', 'policyHolds', 'scriptsMentioned', 'view', 'hasTag', 'nodupTags', 'stepAll', 'tagOf', 'txFn', 'drawnOf'];
 const STEP_KINDS = ['fund', 'draw', 'notice', 'settle', 'withdraw', 'reclaim', 'mutual'];
 const STAGE_KINDS = ['active', 'underNotice', 'settled'];
 // the policy an unmentioned script gets: pins everything, admits no destination (a decision, recorded in TALLY-LEAN-CLARITY.md)
-const DEFAULT_POLICY = { destination: { tag: 0, certKey: 0, payer: { key: { k: 0 } }, payee: { key: { k: 0 } }, noticePeriod: 0 }, carveOut: 0, minSweep: 0 };
+const DEFAULT_POLICY = { destination: { tag: 0, certKey: 0, payer: { key: { k: 0 } }, payee: { key: { k: 0 } }, noticePeriod: 0 }, carveOut: 0, minSweep: 0, consentKey: 0 };
 
 /* ---- validators: the complete value, every field, no stranger ------------------ */
 const isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -173,9 +173,9 @@ function vStep(x, f) {
   return x;
 }
 function vPolicy(x, f) {
-  vKeys(x, f, ['destination', 'carveOut', 'minSweep'], 'invalid-policy');
+  vKeys(x, f, ['destination', 'carveOut', 'minSweep', 'consentKey'], 'invalid-policy');
   vConstants(x.destination, f + '.destination', 'invalid-policy');
-  vNat(x.carveOut, f + '.carveOut'); vNat(x.minSweep, f + '.minSweep');
+  vNat(x.carveOut, f + '.carveOut'); vNat(x.minSweep, f + '.minSweep'); vNat(x.consentKey, f + '.consentKey');
   return x;
 }
 // the Env: a finite table of policies by script, no script twice
@@ -190,9 +190,11 @@ function vEnv(x, f) {
   return x;
 }
 function vStepView(x, f) {
-  vKeys(x, f, ['signers', 'lower', 'upper'], 'invalid-tx');
+  vKeys(x, f, ['signers', 'consents', 'lower', 'upper'], 'invalid-tx');
   if (!Array.isArray(x.signers)) refuse('invalid-tx', f + '.signers');
   x.signers.forEach((s, i) => vCredential(s, f + '.signers[' + i + ']', 'invalid-tx'));
+  if (!Array.isArray(x.consents)) refuse('invalid-tx', f + '.consents');
+  x.consents.forEach((s, i) => vNat(x.consents[i], f + '.consents[' + i + ']'));
   vNat(x.lower, f + '.lower'); vNat(x.upper, f + '.upper');
   return x;
 }
@@ -237,8 +239,8 @@ const ok = x => ({ ok: x });
 const err = e => ({ error: e });
 // def SpendCert.binds (cert) (k) : Prop := cert.key = k.certKey ∧ cert.tag = k.tag
 const certBinds = (cert, k) => cert.key === k.certKey && cert.tag === k.tag;
-// def keySigned (v : StepView) : Credential → Prop — a key among the signers; a script is never key-signed
-const keySigned = (v, cr) => ('key' in cr ? memCred(cr, v.signers) : false);
+// def consents (v : StepView) : Credential → Prop — a key by its signature; a script when its policy's consent key signed
+const consents = (v, cr) => ('key' in cr ? memCred(cr, v.signers) : v.consents.includes(cr.script.s));
 // def drawnOf : Stage → Option Amount  (ChannelGoals.lean)
 const drawnOf = sg => { const k = stageKind(sg); return k === 'active' ? sg.active.drawn : k === 'underNotice' ? sg.underNotice.drawn : null; };
 // def stepFn (v : StepView) (c : Channel) : Step → Except Refusal (Option Channel)
@@ -301,8 +303,8 @@ function stepFn(v, c, st) {
       }
       return err('wrongStage');
     }
-    case 'mutual': { // | .mutual next => if keySigned v payer ∧ keySigned v payee then .ok next else .error .notAuthorised
-      if (keySigned(v, c.consts.payer) && keySigned(v, c.consts.payee)) return ok(st.mutual.next);
+    case 'mutual': { // | .mutual next => if consents v payer ∧ consents v payee then .ok next else .error .notAuthorised
+      if (consents(v, c.consts.payer) && consents(v, c.consts.payee)) return ok(st.mutual.next);
       return err('notAuthorised');
     }
     default: refuse('invalid-action', 'step');
@@ -340,7 +342,7 @@ function scriptsMentioned(tx) {
 }
 // def view (env) (tx) : StepView
 function view(env, tx) {
-  return { signers: [...tx.keySigners.map(k => ({ key: { k } })), ...scriptsMentioned(tx).filter(s => policyHolds(env, tx, s)).map(s => ({ script: { s } }))], lower: tx.lower, upper: tx.upper };
+  return { signers: [...tx.keySigners.map(k => ({ key: { k } })), ...scriptsMentioned(tx).filter(s => policyHolds(env, tx, s)).map(s => ({ script: { s } }))], consents: scriptsMentioned(tx).filter(s => tx.keySigners.includes(envPolicy(env, s).consentKey)), lower: tx.lower, upper: tx.upper };
 }
 // def hasTag (t) : List Tag → Bool
 const hasTag = (t, ts) => ts.length === 0 ? false : (t === ts[0] || hasTag(t, ts.slice(1)));
@@ -484,7 +486,7 @@ const WHO = { alice: 'Alice', bob: 'Bob', carol: 'Carol', kay: 'Kay', mallory: '
 const STAGE_WORDS = { active: 'Active', underNotice: 'Under notice', settled: 'Settled', gone: 'Gone' };
 const REFUSAL_WORDS = {
   wrongStage: 'the channel is not in the stage this step needs (fund, draw and notice need Active; settle and reclaim need Under notice; withdraw needs Settled)',
-  notAuthorised: 'the credential this step needs is not among the signers: a key that did not sign, or a script whose policy does not hold over the whole transaction — and a mutual needs both participants\' keys, never a script',
+  notAuthorised: 'the credential this step needs is not satisfied: a key that did not sign, or a script whose policy does not hold over the whole transaction — and a mutual needs both participants\' consent, a key by signing, a script through its policy\'s consent key',
   zeroAmount: 'a fund of 0: funding is only funding',
   certMismatch: 'the certificate does not bind this channel: wrong certificate key or wrong tag — checked before anything else',
   beyondCertified: 'the counter plus the draw would exceed the certified figure',
@@ -571,8 +573,8 @@ const PROPERTIES = {
   draw_requires_payee: rec => over(subsOf(rec).filter(s => (s.kind === 'draw' || s.kind === 'settle') && accepted(s)), s => memCred(s.channel.consts.payee, rec.view.signers)),
   // T10: fund / notice / withdraw / reclaim accepted → payer ∈ signers
   payer_steps_require_payer: rec => over(subsOf(rec).filter(s => ['fund', 'notice', 'withdraw', 'reclaim'].includes(s.kind) && accepted(s)), s => memCred(s.channel.consts.payer, rec.view.signers)),
-  // T11: mutual accepted → both
-  mutual_requires_both: rec => over(subsOf(rec).filter(s => s.kind === 'mutual' && accepted(s)), s => memCred(s.channel.consts.payer, rec.view.signers) && memCred(s.channel.consts.payee, rec.view.signers)),
+  // T11: mutual accepted → both participants consent
+  mutual_requires_both: rec => over(subsOf(rec).filter(s => s.kind === 'mutual' && accepted(s)), s => consents(rec.view, s.channel.consts.payer) && consents(rec.view, s.channel.consts.payee)),
   // T12: notice continuing → v.upper + noticePeriod ≤ t ∧ ∃ d, c.stage = .active d ∧ c'.stage = .underNotice d t
   notice_respects_period: rec => over(subsOf(rec).filter(s => s.kind === 'notice' && continuing(s)), s => { const t = s.step.notice.noticeEnds, d = activeD(s.channel), u = underD(s.result.ok); return B(rec.view.upper) + B(s.channel.consts.noticePeriod) <= B(t) && d !== null && u !== null && u.drawn === d && u.noticeEnds === t; }),
   // T13: reclaim = .ok none → ∃ d t, c.stage = .underNotice d t ∧ t ≤ v.lower
@@ -607,18 +609,22 @@ const PROPERTIES = {
   no_serial_hop: rec => { if (!rec.ok) return { exhibited: false }; const funds = rec.tx.steps.filter(x => stepKind(x[1]) === 'fund'), draws = rec.tx.steps.filter(x => stepKind(x[1]) === 'draw'); if (!funds.length || !draws.length) return { exhibited: false }; let holds = true; for (const f of funds) for (const d of draws) if (f[0].consts.tag === d[0].consts.tag) holds = false; return { exhibited: true, holds, notes: funds.length + ' fund(s), ' + draws.length + ' draw(s)' }; },
   // T22: c.stage = .active d, cert.key ≠ c.consts.certKey → stepFn … (.draw n cert) = .error .certMismatch
   cert_wrong_key_refused: rec => over(subsOf(rec).filter(s => s.kind === 'draw' && activeD(s.channel) !== null && s.step.draw.cert.key !== s.channel.consts.certKey), s => 'error' in s.result && s.result.error === 'certMismatch'),
-  // T24: mutual accepted → both credentials are keys
-  mutual_key_only: rec => over(subsOf(rec).filter(s => s.kind === 'mutual' && accepted(s)), s => 'key' in s.channel.consts.payer && 'key' in s.channel.consts.payee),
-  // keySigned_iff: keySigned v cr ↔ ∃ k, cr = .key k ∧ .key k ∈ v.signers — over every credential the transaction's channels carry
-  keySigned_iff: rec => { if (!rec.view || !rec.tx) return { exhibited: false }; const crs = rec.tx.steps.flatMap(([c]) => [c.consts.payer, c.consts.payee]); if (!crs.length) return { exhibited: false }; return { exhibited: true, holds: crs.every(cr => keySigned(rec.view, cr) === ('key' in cr && memCred(cr, rec.view.signers))), notes: crs.length + ' credentials' }; },
+  // T24: accepted tx, a mutual on a channel with a script participant s → (env.policy s).consentKey ∈ tx.keySigners
+  mutual_needs_consent: rec => { if (!rec.ok || !rec.tx) return { exhibited: false }; const mus = rec.tx.steps.filter(([, st]) => stepKind(st) === 'mutual'); const ss = uniq(mus.flatMap(([c]) => [c.consts.payer, c.consts.payee].filter(cr => 'script' in cr).map(cr => cr.script.s))); if (!ss.length) return { exhibited: false }; const bad = ss.filter(s => !rec.tx.keySigners.includes(envPolicy(rec.env, s).consentKey)); return { exhibited: true, holds: !bad.length, notes: ss.map(s => 'script ' + s + ': consent key ' + envPolicy(rec.env, s).consentKey + (bad.includes(s) ? ' did not sign' : ' signed')).join(', ') }; },
   // stepAll_of_txFn: txFn = .ok r → stepAll (view env tx) tx.steps = .ok r
   stepAll_of_txFn: rec => { if (!rec.ok) return { exhibited: false }; return { exhibited: true, holds: canon(stepAll(rec.view, rec.tx.steps)) === canon({ ok: rec.result }), notes: rec.tx.steps.length + ' steps' }; },
-  // released_eq_releasedBy: stepFn v c st = .ok r → released s (c, st) r = releasedBy s (c, st), for every script mentioned
-  released_eq_releasedBy: rec => { if (!rec.tx) return { exhibited: false }; const ss = mentioned(rec); const xs = subsOf(rec).filter(accepted); if (!ss.length || !xs.length) return { exhibited: false }; const bad = []; for (const s of ss) for (const x of xs) if (released(s, [x.channel, x.step], x.result.ok) !== releasedBy(s, [x.channel, x.step])) bad.push('script ' + s + ' at step ' + x.i); return { exhibited: true, holds: !bad.length, notes: bad.join(', ') || (ss.length + ' script(s) over ' + xs.length + ' accepted step(s)') }; },
-  // releasedAll_eq_drawn: stepAll v l = .ok r → releasedAll s l r = Σ releasedBy s
-  releasedAll_eq_drawn: rec => { if (!rec.ok) return { exhibited: false }; const ss = mentioned(rec); if (!ss.length) return { exhibited: false }; const bad = ss.filter(s => B(releasedAll(s, rec.tx.steps, rec.result)) !== B(drawnFrom(s, rec.tx))); return { exhibited: true, holds: !bad.length, notes: ss.map(s => 'script ' + s + ': left ' + releasedAll(s, rec.tx.steps, rec.result) + ', counted ' + drawnFrom(s, rec.tx)).join('; ') }; },
+  // consents_key: consents v (.key k) ↔ .key k ∈ v.signers — over every key credential the transaction's channels carry
+  consents_key: rec => { if (!rec.view || !rec.tx) return { exhibited: false }; const crs = rec.tx.steps.flatMap(([c]) => [c.consts.payer, c.consts.payee]).filter(cr => 'key' in cr); if (!crs.length) return { exhibited: false }; return { exhibited: true, holds: crs.every(cr => consents(rec.view, cr) === memCred(cr, rec.view.signers)), notes: crs.length + ' key credential(s)' }; },
+  // consents_script: consents v (.script s) ↔ s ∈ v.consents — over every script credential the transaction's channels carry
+  consents_script: rec => { if (!rec.view || !rec.tx) return { exhibited: false }; const crs = rec.tx.steps.flatMap(([c]) => [c.consts.payer, c.consts.payee]).filter(cr => 'script' in cr); if (!crs.length) return { exhibited: false }; return { exhibited: true, holds: crs.every(cr => consents(rec.view, cr) === rec.view.consents.includes(cr.script.s)), notes: crs.length + ' script credential(s)' }; },
+  // not_mutual_of_isMutual_false: a step that isMutual calls non-mutual is no mutual — over every evaluated step
+  not_mutual_of_isMutual_false: rec => { if (!rec.view) return { exhibited: false }; const xs = subsOf(rec); if (!xs.length) return { exhibited: false }; const bad = xs.filter(s => !isMutual(s.step) && s.kind === 'mutual'); return { exhibited: true, holds: !bad.length, notes: xs.length + ' step(s)' }; },
+  // released_eq_releasedBy: stepFn v c st = .ok r, st not a mutual → released s (c, st) r = releasedBy s (c, st), for every script mentioned
+  released_eq_releasedBy: rec => { if (!rec.tx) return { exhibited: false }; const ss = mentioned(rec); const xs = subsOf(rec).filter(s => accepted(s) && s.kind !== 'mutual'); if (!ss.length || !xs.length) return { exhibited: false }; const bad = []; for (const s of ss) for (const x of xs) if (released(s, [x.channel, x.step], x.result.ok) !== releasedBy(s, [x.channel, x.step])) bad.push('script ' + s + ' at step ' + x.i); return { exhibited: true, holds: !bad.length, notes: bad.join(', ') || (ss.length + ' script(s) over ' + xs.length + ' accepted non-mutual step(s)') }; },
+  // releasedAll_eq_drawn: stepAll v l = .ok r, hasMutual l = false → releasedAll s l r = Σ releasedBy s
+  releasedAll_eq_drawn: rec => { if (!rec.ok || !rec.tx || hasMutual(rec.tx.steps)) return { exhibited: false }; const ss = mentioned(rec); if (!ss.length) return { exhibited: false }; const bad = ss.filter(s => B(releasedAll(s, rec.tx.steps, rec.result)) !== B(drawnFrom(s, rec.tx))); return { exhibited: true, holds: !bad.length, notes: ss.map(s => 'script ' + s + ': left ' + releasedAll(s, rec.tx.steps, rec.result) + ', counted ' + drawnFrom(s, rec.tx)).join('; ') }; },
   // T23: txFn = .ok r, 0 < releasedAll s → releasedAll s ≤ fundedInto s (policy s) + carveOut
-  script_release_bounded: rec => { if (!rec.ok) return { exhibited: false }; const ss = mentioned(rec).filter(s => releasedAll(s, rec.tx.steps, rec.result) > 0); if (!ss.length) return { exhibited: false }; const bad = ss.filter(s => { const p = envPolicy(rec.env, s); return !(B(releasedAll(s, rec.tx.steps, rec.result)) <= B(fundedInto(s, p, rec.tx)) + B(p.carveOut)); }); return { exhibited: true, holds: !bad.length, notes: ss.map(s => 'script ' + s + ': left ' + releasedAll(s, rec.tx.steps, rec.result)).join('; ') }; },
+  script_release_bounded: rec => { if (!rec.ok || !rec.tx || hasMutual(rec.tx.steps)) return { exhibited: false }; const ss = mentioned(rec).filter(s => releasedAll(s, rec.tx.steps, rec.result) > 0); if (!ss.length) return { exhibited: false }; const bad = ss.filter(s => { const p = envPolicy(rec.env, s); return !(B(releasedAll(s, rec.tx.steps, rec.result)) <= B(fundedInto(s, p, rec.tx)) + B(p.carveOut)); }); return { exhibited: true, holds: !bad.length, notes: ss.map(s => 'script ' + s + ': left ' + releasedAll(s, rec.tx.steps, rec.result)).join('; ') }; },
   // I1–I7: an accepting inversion checks both directions on every evaluated step of its kind: accepted ⇔ the condition, and the accepted result is exactly the stated one
   fund_ok_iff: rec => iff(rec, 'fund', s => activeD(s.channel) !== null && s.step.fund.n !== 0 && memCred(s.channel.consts.payer, rec.view.signers), s => ({ ...s.channel, balance: s.channel.balance + s.step.fund.n })),
   draw_ok_iff: rec => iff(rec, 'draw', s => { const d = activeD(s.channel), { n, cert } = s.step.draw; return d !== null && certBinds(cert, s.channel.consts) && B(d) + B(n) <= B(cert.spent) && n <= s.channel.balance && memCred(s.channel.consts.payee, rec.view.signers); }, s => ({ ...s.channel, stage: { active: { drawn: activeD(s.channel) + s.step.draw.n } }, balance: s.channel.balance - s.step.draw.n })),
@@ -626,7 +632,7 @@ const PROPERTIES = {
   settle_ok_iff: rec => iff(rec, 'settle', s => { const u = underD(s.channel), { n, cert } = s.step.settle; return u !== null && certBinds(cert, s.channel.consts) && B(u.drawn) + B(n) <= B(cert.spent) && n <= s.channel.balance && memCred(s.channel.consts.payee, rec.view.signers); }, s => ({ ...s.channel, stage: 'settled', balance: s.channel.balance - s.step.settle.n })),
   withdraw_ok_iff: rec => iff(rec, 'withdraw', s => s.channel.stage === 'settled' && memCred(s.channel.consts.payer, rec.view.signers), () => null),
   reclaim_ok_iff: rec => iff(rec, 'reclaim', s => { const u = underD(s.channel); return u !== null && B(u.noticeEnds) <= B(rec.view.lower) && memCred(s.channel.consts.payer, rec.view.signers); }, () => null),
-  mutual_ok_iff: rec => iff(rec, 'mutual', s => keySigned(rec.view, s.channel.consts.payer) && keySigned(rec.view, s.channel.consts.payee), s => s.step.mutual.next),
+  mutual_ok_iff: rec => iff(rec, 'mutual', s => consents(rec.view, s.channel.consts.payer) && consents(rec.view, s.channel.consts.payee), s => s.step.mutual.next),
   // I8: txFn = .ok r ↔ nodupTags ∧ ¬ (1 < length ∧ hasMutual) ∧ stepAll (view) steps = .ok r
   txFn_ok_iff: rec => { if (!rec.tx) return { exhibited: false }; const nd = nodupTags(rec.tx.steps.map(tagOf)), solo = !(1 < rec.tx.steps.length && hasMutual(rec.tx.steps)); const sa = nd && solo ? stepAll(view(rec.env, rec.tx), rec.tx.steps) : null; const cond = nd && solo && sa !== null && 'ok' in sa; const holds = rec.ok ? (cond && canon(sa.ok) === canon(rec.result)) : !cond; return { exhibited: true, holds, notes: (rec.ok ? 'accepted' : 'refused ' + rec.reason) + ': nodup ' + nd + ', solo ' + solo }; },
   // T17: txFn = .ok r, (c, .draw n cert) ∈ steps, c.payee = .key k → k ∈ keySigners
@@ -643,7 +649,7 @@ const THEOREMS = [
   { id: 'T8', title: 'Settle is the last draw', lean: ['settle_bounded'], plain: 'Settle is bounded by the certified remainder and leaves the channel settled.', exhibit: 'an accepted settle' },
   { id: 'T9', title: 'Only the payee draws', lean: ['draw_requires_payee'], plain: 'Draw and settle require the payee credential among the signers.', exhibit: 'an accepted draw or settle' },
   { id: 'T10', title: 'Only the payer funds, gives notice, withdraws and reclaims', lean: ['payer_steps_require_payer'], plain: 'Fund, notice, withdraw and reclaim require the payer credential.', exhibit: 'an accepted fund, notice, withdraw or reclaim' },
-  { id: 'T11', title: 'Mutual needs both', lean: ['mutual_requires_both'], plain: 'A mutual step requires both credentials.', exhibit: 'an accepted mutual step' },
+  { id: 'T11', title: 'Mutual needs both', lean: ['mutual_requires_both'], plain: 'A mutual step requires the consent of both participants: a key by signing, a script by its consent key.', exhibit: 'an accepted mutual step' },
   { id: 'T12', title: 'Notice cannot be shortened', lean: ['notice_respects_period'], plain: 'The notice ends no sooner than the notice period past the transaction’s upper bound.', exhibit: 'an accepted notice' },
   { id: 'T13', title: 'Reclaim waits', lean: ['reclaim_not_early'], plain: 'Reclaim is accepted only from a channel under notice whose notice ended before the transaction’s lower bound.', exhibit: 'an accepted reclaim' },
   { id: 'T14', title: 'The payee does not transact', lean: ['sweep_needs_no_key'], plain: 'With a script payee and the same script as payer at the destination, the sweep is accepted with no key signature at all.', exhibit: 'a two-step sweep with no key signers, script credentials on both sides, the destination pinned and the minimum met' },
@@ -654,20 +660,20 @@ const THEOREMS = [
   { id: 'T20', title: 'Minimum sweep', lean: ['min_sweep_enforced'], plain: 'A non-zero draw through a script payee meets the policy’s minimum sweep.', exhibit: 'an accepted transaction that releases from a script payee' },
   { id: 'T22', title: 'A certificate binds one key', lean: ['cert_wrong_key_refused'], plain: 'A draw with a certificate signed by another key is refused certMismatch before anything else is looked at.', exhibit: 'a draw on an active channel with a certificate of another key' },
   { id: 'T23', title: 'What leaves is what is counted', lean: ['script_release_bounded'], plain: 'In an accepted transaction the balance that actually left a script payee’s channels is covered by what landed in its destination plus the carve-out.', exhibit: 'an accepted transaction whose script payee channels lost balance' },
-  { id: 'T24', title: 'Mutual is by keys only', lean: ['mutual_key_only'], plain: 'An accepted mutual has a key credential on both sides; a script never consents to a rewrite.', exhibit: 'an accepted mutual step' },
+  { id: 'T24', title: 'Mutual needs consent', lean: ['mutual_needs_consent'], plain: 'An accepted transaction with a mutual on a channel with a script participant carries that script’s policy consent key among the key signers; a policy holding is never consent.', exhibit: 'an accepted transaction whose mutual names a script participant' },
   { id: 'I1', title: 'fund, exactly', lean: ['fund_ok_iff'], plain: 'fund is accepted exactly when the channel is active, the amount is non-zero and the payer signed; the result adds the amount to the balance.', exhibit: 'any evaluated fund step, accepted or refused' },
   { id: 'I2', title: 'draw, exactly', lean: ['draw_ok_iff'], plain: 'draw is accepted exactly when the channel is active, the certificate binds, the counter plus the amount is within the certified figure, the balance covers it and the payee signed; the result advances the counter and lowers the balance.', exhibit: 'any evaluated draw step' },
   { id: 'I3', title: 'notice, exactly', lean: ['notice_ok_iff'], plain: 'notice is accepted exactly when the channel is active, the notice ends no sooner than the period past the upper bound and the payer signed; the result records the notice end.', exhibit: 'any evaluated notice step' },
   { id: 'I4', title: 'settle, exactly', lean: ['settle_ok_iff'], plain: 'settle is accepted exactly when the channel is under notice, the certificate binds, the counter plus the amount is within the certified figure, the balance covers it and the payee signed; the result is settled with the balance lowered.', exhibit: 'any evaluated settle step' },
   { id: 'I5', title: 'withdraw, exactly', lean: ['withdraw_ok_iff'], plain: 'withdraw is accepted exactly when the channel is settled and the payer signed; the channel leaves the ledger.', exhibit: 'any evaluated withdraw step' },
   { id: 'I6', title: 'reclaim, exactly', lean: ['reclaim_ok_iff'], plain: 'reclaim is accepted exactly when the channel is under a notice that ended at or before the lower bound and the payer signed; the channel leaves the ledger.', exhibit: 'any evaluated reclaim step' },
-  { id: 'I7', title: 'mutual, exactly', lean: ['mutual_ok_iff'], plain: 'mutual is accepted exactly when both participants are key-signed; the result is the named continuation.', exhibit: 'any evaluated mutual step' },
+  { id: 'I7', title: 'mutual, exactly', lean: ['mutual_ok_iff'], plain: 'mutual is accepted exactly when both participants consent — a key by signing, a script by its consent key; the result is the named continuation.', exhibit: 'any evaluated mutual step' },
   { id: 'I8', title: 'a transaction, exactly', lean: ['txFn_ok_iff'], plain: 'A transaction is accepted exactly when no tag repeats, a mutual is the solo channel step if present, and every step is accepted in order under the shared view.', exhibit: 'every transaction, accepted or refused' },
   { id: 'T21', title: 'The key-signed sweep works today', lean: ['sweep_with_key'], plain: 'With key credentials on both sides and the key among the signers, the two-step sweep is accepted.', exhibit: 'a two-step sweep with one key on both sides, signed' },
   { id: 'L1', title: 'A satisfied script is a signer', lean: ['script_in_view'], plain: 'A mentioned script whose policy holds is among the signers every step sees.', exhibit: 'a transaction mentioning a script whose policy holds' },
   { id: 'L2', title: 'The sweep', lean: ['sweep_accepted'], plain: 'Draw n from a, fund n into b: accepted whenever both credentials are among the signers.', exhibit: 'a two-step sweep whose credentials are satisfied' },
   { id: 'L3', title: 'The batch', lean: ['stepAll_ok_of_mem', 'stepAll_of_txFn', 'exists_release_pos', 'policy_of_release'], plain: 'Every step of an accepted batch was accepted, under the shared view; a positive release has a positive contributor; a step that releases for a script was authorised by its policy.', exhibit: 'an accepted batch; a transaction releasing from a script' },
-  { id: 'L5', title: 'Key-signed', lean: ['keySigned_iff'], plain: 'A credential is key-signed exactly when it is a key among the signers; a script never is.', exhibit: 'any transaction with a view' },
+  { id: 'L5', title: 'Consent', lean: ['consents_key', 'consents_script', 'not_mutual_of_isMutual_false'], plain: 'A key consents by its own signature; a script only when its consent key signed; a step isMutual calls non-mutual is no mutual.', exhibit: 'any transaction with a view' },
   { id: 'L6', title: 'What left', lean: ['released_eq_releasedBy', 'releasedAll_eq_drawn'], plain: 'For an accepted step the balance that left a script payee’s channel is exactly what the policy counts; over a batch the drops sum to the releases.', exhibit: 'an accepted step of a script payee channel; an accepted batch mentioning a script' },
   { id: 'L4', title: 'Tags', lean: ['hasTag_iff', 'nodupTags_cons', 'nodupTags_ne'], plain: 'hasTag decides membership; a tag-nodup list has a head not in its tail; distinct members carry distinct tags.', exhibit: 'any transaction with steps' },
 ];
@@ -740,6 +746,7 @@ function expectProblems(label, st, out, corpus) {
     for (const f of Object.keys(e.post[tag])) if (canon(c[f]) !== canon(e.post[tag][f])) problems.push(label + ': channel ' + tag + '.' + f + ' expected ' + canon(e.post[tag][f]) + ', got ' + canon(c[f]));
   }
   if (e.gone) for (const tag of e.gone) if (out.session.ledger.channels.some(x => x.consts.tag === tag)) problems.push(label + ': expected channel ' + tag + ' gone; it is still on the ledger');
+  if (e.view) { if (!r.view) problems.push(label + ': expected a pinned view; the record has none'); else for (const f of Object.keys(e.view)) if (canon(r.view[f]) !== canon(e.view[f])) problems.push(label + ': view.' + f + ' expected ' + canon(e.view[f]) + ', got ' + canon(r.view[f])); }
   if (!r.boundary) {
     const shown = Object.keys(r.rows).filter(n => r.rows[n].exhibited).sort();
     if (!Array.isArray(e.exhibits)) problems.push(label + ': exhibits not pinned (the step shows ' + (shown.join(' ') || 'nothing') + ')');
@@ -824,7 +831,7 @@ export {
   NAT_MAX, isNat, parseNat, Boundary, natAdd, canon, sha256Hex,
   LEAN_REASONS, BOUNDARY_REASONS, REASONS, LEAN_GUARDS, TRANSCRIBED_DEFS, STEP_KINDS, STAGE_KINDS, DEFAULT_POLICY,
   vChannel, vStep, vEnv, vTx, vTxReq, vLedger, vStepView, vCert, vPolicy, stepKind, stageKind, credEq, memCred, chEq,
-  certBinds, keySigned, drawnOf, stepFn, releasedBy, landedIn, drawnFrom, fundedInto, envPolicy, policyHolds, scriptsMentioned, view, hasTag, nodupTags, isMutual, hasMutual, stepAll, tagOf, txFn, released, releasedAll,
+  certBinds, consents, drawnOf, stepFn, releasedBy, landedIn, drawnFrom, fundedInto, envPolicy, policyHolds, scriptsMentioned, view, hasTag, nodupTags, isMutual, hasMutual, stepAll, tagOf, txFn, released, releasedAll,
   stepFnChecked, txFnChecked, step, replay,
   newSession, seedSession, addCert, setPolicy, setSlot, attempt, heldSoFar, channelOf, bestCert,
   NAMES, SCRIPT_NAMES, nameOfKey, nameOfScript, credWord, CAST, WHO, STAGE_WORDS, REFUSAL_WORDS, explain,

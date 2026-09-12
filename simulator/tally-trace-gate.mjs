@@ -227,6 +227,17 @@ mutateLean('else if c.balance < n then .error .insufficientBalance\n      else i
 mutateLean('if ¬ nodupTags (tx.steps.map tagOf) then .error .duplicateChannel', 'if false then .error .duplicateChannel', /FAIL  replay: [\s\S]*tx cell txgrid\.\d+: Lean/, 'a mutated txFn (no duplicate check) reds the replay on a tx cell');
 mutateLean('  else if 1 < tx.steps.length ∧ hasMutual tx.steps then .error .mutualNotSolo\n', '', /FAIL  replay: [\s\S]*tx cell txgrid\.\d+: Lean \{"ok":[\s\S]*core \{"error":"mutualNotSolo"\}/, 'a mutated txFn (solo-mutual guard dropped) reds the replay on the batch-mutual cell');
 mutateLean('  | (c, .fund n) => if c.consts = p.destination ∧ c.consts.payer = .script s then n else 0', '  | (c, .fund n) => if c.consts = p.destination then n else 0', /FAIL  replay: [\s\S]*tx cell txgrid\.f02\.\d+: Lean \{"ok":[\s\S]*core \{"error":"notAuthorised"\}/, 'a mutated landedIn (any payer) accepts the F02 witness: the replay reds on that cell');
+mutateLean('if consents v c.consts.payer ∧ consents v c.consts.payee then .ok next', 'if True ∧ True then .ok next', /FAIL  replay: [\s\S]*step cell grid\.\d+: Lean \{"ok":[\s\S]*core \{"error":"notAuthorised"\}/, 'a mutated mutual guard in Channel.lean (both consent always) reds the replay on the refused mutual cells');
+expectRed('a core whose view consents every mentioned script (consentKey ignored) accepts the script-mutual the Lean refuses', () => {
+  const d = scratch(); const p = join(d, 'core.mjs');
+  const s = readFileSync(CORE_PATH, 'utf8');
+  const needle = 'consents: scriptsMentioned(tx).filter(s => tx.keySigners.includes(envPolicy(env, s).consentKey)),';
+  if (!s.includes(needle)) throw new Error('needle not found');
+  writeFileSync(p, s.replace(needle, () => 'consents: scriptsMentioned(tx),'));
+  const r = gate(['--core', p]);
+  rmSync(d, { recursive: true, force: true });
+  return r;
+}, /FAIL  replay: [\s\S]*tx cell txgrid\.\d+: Lean \{"error":"notAuthorised"\}, core \{"ok"/);
 expectRed('a core whose landedIn drops the payer check accepts the F02 witness the Lean refuses', () => {
   const d = scratch(); const p = join(d, 'core.mjs');
   const s = readFileSync(CORE_PATH, 'utf8');
