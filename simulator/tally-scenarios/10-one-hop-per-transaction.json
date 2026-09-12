@@ -1,0 +1,388 @@
+{
+  "story": 10,
+  "title": "One hop per transaction",
+  "goal": "A conveyor advances one channel per transaction, never two in a row. Nothing is ever in flight: each hop lands settled before the next begins.",
+  "params": {
+    "noticePeriod": 10
+  },
+  "seed": {
+    "now": 40,
+    "channels": [
+      {
+        "consts": {
+          "tag": 1,
+          "certKey": 1,
+          "payer": {
+            "key": {
+              "k": 1
+            }
+          },
+          "payee": {
+            "script": {
+              "s": 20
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 0
+          }
+        },
+        "balance": 100
+      },
+      {
+        "consts": {
+          "tag": 2,
+          "certKey": 2,
+          "payer": {
+            "script": {
+              "s": 20
+            }
+          },
+          "payee": {
+            "script": {
+              "s": 30
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 0
+          }
+        },
+        "balance": 50
+      },
+      {
+        "consts": {
+          "tag": 3,
+          "certKey": 3,
+          "payer": {
+            "script": {
+              "s": 30
+            }
+          },
+          "payee": {
+            "key": {
+              "k": 1
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 0
+          }
+        },
+        "balance": 20
+      }
+    ],
+    "policies": [
+      [
+        20,
+        {
+          "destination": {
+            "tag": 2,
+            "certKey": 2,
+            "payer": {
+              "script": {
+                "s": 20
+              }
+            },
+            "payee": {
+              "script": {
+                "s": 30
+              }
+            },
+            "noticePeriod": 10
+          },
+          "carveOut": 0,
+          "minSweep": 10,
+          "consentKey": 2
+        }
+      ],
+      [
+        30,
+        {
+          "destination": {
+            "tag": 3,
+            "certKey": 3,
+            "payer": {
+              "script": {
+                "s": 30
+              }
+            },
+            "payee": {
+              "key": {
+                "k": 1
+              }
+            },
+            "noticePeriod": 10
+          },
+          "carveOut": 0,
+          "minSweep": 10,
+          "consentKey": 3
+        }
+      ]
+    ],
+    "certs": [
+      {
+        "key": 1,
+        "tag": 1,
+        "spent": 40
+      },
+      {
+        "key": 2,
+        "tag": 2,
+        "spent": 40
+      }
+    ]
+  },
+  "steps": [
+    {
+      "who": "kay",
+      "say": "Hop one: Kay pushes Alice’s 40 into Bob’s payable to Carol.",
+      "tx": {
+        "steps": [
+          [
+            1,
+            {
+              "draw": {
+                "n": 40,
+                "cert": {
+                  "key": 1,
+                  "tag": 1,
+                  "spent": 40
+                }
+              }
+            }
+          ],
+          [
+            2,
+            {
+              "fund": {
+                "n": 40
+              }
+            }
+          ]
+        ],
+        "keySigners": []
+      },
+      "expect": {
+        "ok": true,
+        "post": {
+          "1": {
+            "balance": 60,
+            "stage": {
+              "active": {
+                "drawn": 40
+              }
+            }
+          },
+          "2": {
+            "balance": 90,
+            "stage": {
+              "active": {
+                "drawn": 0
+              }
+            }
+          }
+        },
+        "exhibits": [
+          "constants_preserved",
+          "draw_bounded_by_cert",
+          "draw_no_premium",
+          "draw_ok_iff",
+          "draw_requires_payee",
+          "drawn_monotone",
+          "exists_release_pos",
+          "fund_ok_iff",
+          "fund_only_funds",
+          "hasTag_iff",
+          "consents_key",
+          "consents_script",
+          "not_mutual_of_isMutual_false",
+          "min_sweep_enforced",
+          "no_serial_hop",
+          "nodupTags_cons",
+          "nodupTags_ne",
+          "payer_steps_require_payer",
+          "pinned_destination",
+          "policy_of_release",
+          "releasedAll_eq_drawn",
+          "released_eq_releasedBy",
+          "script_in_view",
+          "script_release_bounded",
+          "stepAll_of_txFn",
+          "stepAll_ok_of_mem",
+          "sweep_accepted",
+          "sweep_needs_no_key",
+          "txFn_ok_iff"
+        ]
+      }
+    },
+    {
+      "who": "kay",
+      "say": "Hop two, a second transaction: Bob’s 40 into Carol’s payable.",
+      "slot": 41,
+      "tx": {
+        "steps": [
+          [
+            2,
+            {
+              "draw": {
+                "n": 40,
+                "cert": {
+                  "key": 2,
+                  "tag": 2,
+                  "spent": 40
+                }
+              }
+            }
+          ],
+          [
+            3,
+            {
+              "fund": {
+                "n": 40
+              }
+            }
+          ]
+        ],
+        "keySigners": []
+      },
+      "expect": {
+        "ok": true,
+        "post": {
+          "2": {
+            "balance": 50,
+            "stage": {
+              "active": {
+                "drawn": 40
+              }
+            }
+          },
+          "3": {
+            "balance": 60,
+            "stage": {
+              "active": {
+                "drawn": 0
+              }
+            }
+          }
+        },
+        "exhibits": [
+          "constants_preserved",
+          "draw_bounded_by_cert",
+          "draw_no_premium",
+          "draw_ok_iff",
+          "draw_requires_payee",
+          "drawn_monotone",
+          "exists_release_pos",
+          "fund_ok_iff",
+          "fund_only_funds",
+          "hasTag_iff",
+          "consents_key",
+          "consents_script",
+          "not_mutual_of_isMutual_false",
+          "min_sweep_enforced",
+          "no_serial_hop",
+          "nodupTags_cons",
+          "nodupTags_ne",
+          "payer_steps_require_payer",
+          "pinned_destination",
+          "policy_of_release",
+          "releasedAll_eq_drawn",
+          "released_eq_releasedBy",
+          "script_in_view",
+          "script_release_bounded",
+          "stepAll_of_txFn",
+          "stepAll_ok_of_mem",
+          "sweep_accepted",
+          "sweep_needs_no_key",
+          "txFn_ok_iff"
+        ]
+      }
+    }
+  ],
+  "forks": [
+    {
+      "id": "both-hops",
+      "at": -1,
+      "title": "Both hops in one transaction",
+      "steps": [
+        {
+          "who": "kay",
+          "say": "Draw from Alice’s, fund Bob’s, draw from Bob’s, fund Carol’s: Bob’s channel is stepped twice.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 40,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 40
+                    }
+                  }
+                }
+              ],
+              [
+                2,
+                {
+                  "fund": {
+                    "n": 40
+                  }
+                }
+              ],
+              [
+                2,
+                {
+                  "draw": {
+                    "n": 40,
+                    "cert": {
+                      "key": 2,
+                      "tag": 2,
+                      "spent": 40
+                    }
+                  }
+                }
+              ],
+              [
+                3,
+                {
+                  "fund": {
+                    "n": 40
+                  }
+                }
+              ]
+            ],
+            "keySigners": []
+          },
+          "expect": {
+            "ok": false,
+            "reason": "duplicateChannel",
+            "exhibits": [
+              "hasTag_iff",
+              "nodupTags_cons",
+              "txFn_ok_iff"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "atoms": [
+    "10.chain",
+    "10.every-position-script",
+    "10.no-serial-hop",
+    "10.hop-1",
+    "10.hop-2",
+    "10.both-hops",
+    "10.nothing-in-flight",
+    "10.hop-lands-settled"
+  ]
+}

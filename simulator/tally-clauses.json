@@ -1,0 +1,2221 @@
+{
+  "_": "The reconciliation table: every clause of every labelled bullet of TALLY-STORIES.md as an atomic claim with a kind, a Lean tie and an identity. Kinds: seed (the story's Who against the scenario's seed), guard (a decision site of stepFn/txFn, or text inside another declaration, tied to its refusal name or a step), refusal (a step refused with the named reason at the named site; `via` names the deciding conjunct of another declaration), post-state (text in the arm's result; `updates` = the fields the step changed on that channel; `gone` when the channel leaves; `expect` the story's numbers), verdict (a theorem the matched step exhibits), no-guard (the arm's sites are exactly these), structure (text inside a declaration, tied to a step), transaction (a fact about the matched step's request), omission (the Lean does not decide it; note says so). The gate requires every id unique, each story's `atoms` equal to its ids here, every clause a substring of its bullet, every bullet covered, and every tie to hold.",
+  "labels": [
+  "Who",
+  "The chain checks",
+  "Money",
+  "Fails closed",
+  "Shows"
+  ],
+  "atoms": [
+    {
+    "id": "1.alice-locks-100",
+    "story": 1,
+    "bullet": "Who",
+    "clause": "Alice locks 100 as `payer`",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 1,
+        "balance": 100,
+        "payer": {
+          "key": {
+            "k": 1
+          }
+        }
+      }
+    ],
+    "note": "The Lean has no opening step: the channel is seeded (C-01)."
+  },
+    {
+    "id": "1.bob-is-payee",
+    "story": 1,
+    "bullet": "Who",
+    "clause": "Bob is `payee`",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 1,
+        "payee": {
+          "key": {
+            "k": 2
+          }
+        }
+      }
+    ]
+  },
+    {
+    "id": "1.both-are-keys",
+    "story": 1,
+    "bullet": "Who",
+    "clause": "both are keys",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 1,
+        "payerKind": "key",
+        "payeeKind": "key"
+      }
+    ]
+  },
+    {
+    "id": "1.cert-binds",
+    "story": 1,
+    "bullet": "The chain checks",
+    "clause": "a draw presents a spend certificate whose key and tag bind this channel",
+    "kind": "guard",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "¬ cert.binds c.consts",
+    "reason": "certMismatch"
+  },
+    {
+    "id": "1.up-to-certified",
+    "story": 1,
+    "bullet": "The chain checks",
+    "clause": "and is accepted only up to the certified figure (`draw_bounded_by_cert`)",
+    "kind": "verdict",
+    "decl": "draw_bounded_by_cert",
+    "match": {
+      "step": 2
+    }
+  },
+    {
+    "id": "1.counter-advances",
+    "story": 1,
+    "bullet": "The chain checks",
+    "clause": "the counter advances by exactly the value that leaves (`draw_no_premium`)",
+    "kind": "verdict",
+    "decl": "draw_no_premium",
+    "match": {
+      "step": 2
+    }
+  },
+    {
+    "id": "1.constants-never-change",
+    "story": 1,
+    "bullet": "The chain checks",
+    "clause": "constants never change (`constants_preserved`)",
+    "kind": "verdict",
+    "decl": "constants_preserved",
+    "match": {
+      "step": 2
+    }
+  },
+    {
+    "id": "1.certs-cost-no-tx",
+    "story": 1,
+    "bullet": "Money",
+    "clause": "certificates for 20, 50, 70 cost no transaction",
+    "kind": "omission",
+    "note": "A certificate is an argument of a draw; the Lean has no off-chain layer. The page keeps certificates as inventory (C-06)."
+  },
+    {
+    "id": "1.draws-40",
+    "story": 1,
+    "bullet": "Money",
+    "clause": "Bob draws 40 (balance 60, drawn 40)",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "{ c with stage := .active (d + n), balance := c.balance - n }",
+    "updates": [
+      "stage",
+      "balance"
+    ],
+    "match": {
+      "step": 2
+    },
+    "expect": {
+      "1": {
+        "balance": 60,
+        "drawn": 40
+      }
+    }
+  },
+    {
+    "id": "1.then-30",
+    "story": 1,
+    "bullet": "Money",
+    "clause": "then 30 (balance 30, drawn 70)",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "{ c with stage := .active (d + n), balance := c.balance - n }",
+    "updates": [
+      "stage",
+      "balance"
+    ],
+    "match": {
+      "step": 4
+    },
+    "expect": {
+      "1": {
+        "balance": 30,
+        "drawn": 70
+      }
+    }
+  },
+    {
+    "id": "1.stale-refused",
+    "story": 1,
+    "bullet": "Fails closed",
+    "clause": "Bob presenting the 50 certificate after drawing 70 is refused `beyondCertified`",
+    "kind": "refusal",
+    "reason": "beyondCertified",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "cert.spent < d + n",
+    "match": {
+      "branch": "stale",
+      "step": 0
+    }
+  },
+    {
+    "id": "1.below-counter-admits-nothing",
+    "story": 1,
+    "bullet": "Fails closed",
+    "clause": "a certificate below the counter admits no draw at all",
+    "kind": "guard",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "cert.spent < d + n",
+    "reason": "beyondCertified",
+    "note": "With cert.spent < d the guard holds for every n, 0 included (C-04, settled by the story)."
+  },
+    {
+    "id": "1.re-present-draws-nothing",
+    "story": 1,
+    "bullet": "Fails closed",
+    "clause": "re-presenting the 70 certificate draws nothing",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "{ c with stage := .active (d + n), balance := c.balance - n }",
+    "updates": [],
+    "match": {
+      "branch": "stale",
+      "step": 1
+    },
+    "expect": {
+      "1": {
+        "balance": 30,
+        "drawn": 70
+      }
+    },
+    "note": "A draw of 0: the result is the same channel, so no field changes."
+  },
+    {
+    "id": "1.wrong-key-refused",
+    "story": 1,
+    "bullet": "Fails closed",
+    "clause": "a certificate signed by the wrong key is refused `certMismatch`",
+    "kind": "refusal",
+    "reason": "certMismatch",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "¬ cert.binds c.consts",
+    "match": {
+      "branch": "wrong-key",
+      "step": 1
+    }
+  },
+    {
+    "id": "1.wrong-key-theorem",
+    "story": 1,
+    "bullet": "Fails closed",
+    "clause": "(`cert_wrong_key_refused`)",
+    "kind": "verdict",
+    "decl": "cert_wrong_key_refused",
+    "match": {
+      "branch": "wrong-key",
+      "step": 1
+    }
+  },
+    {
+    "id": "1.stale-theorem",
+    "story": 1,
+    "bullet": "Fails closed",
+    "clause": "(`stale_cert_moves_nothing`)",
+    "kind": "verdict",
+    "decl": "stale_cert_moves_nothing",
+    "match": {
+      "branch": "stale",
+      "step": 1
+    },
+    "note": "Exhibited by the 70 certificate re-presented for 0: the theorem's antecedent holds only with the certificate exactly at the counter (C-04)."
+  },
+    {
+    "id": "1.draw-31-beyond",
+    "story": 1,
+    "bullet": "Fails closed",
+    "clause": "a draw of 31 against the 70 certificate is refused `beyondCertified`",
+    "kind": "refusal",
+    "reason": "beyondCertified",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "cert.spent < d + n",
+    "match": {
+      "branch": "beyond",
+      "step": 0
+    }
+  },
+    {
+    "id": "1.wrong-tag-refused",
+    "story": 1,
+    "bullet": "Fails closed",
+    "clause": "Mallory presenting Alice's certificate against a channel with another tag is refused `certMismatch`",
+    "kind": "refusal",
+    "reason": "certMismatch",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "¬ cert.binds c.consts",
+    "match": {
+      "branch": "wrong-tag",
+      "step": 1
+    }
+  },
+    {
+    "id": "1.wrong-tag-theorem",
+    "story": 1,
+    "bullet": "Fails closed",
+    "clause": "(`cert_wrong_tag_refused`)",
+    "kind": "verdict",
+    "decl": "cert_wrong_tag_refused",
+    "match": {
+      "branch": "wrong-tag",
+      "step": 1
+    }
+  },
+    {
+    "id": "1.unsigned-draw",
+    "story": 1,
+    "bullet": "Fails closed",
+    "clause": "Bob drawing without his key is refused `notAuthorised`",
+    "kind": "refusal",
+    "reason": "notAuthorised",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "c.consts.payee ∈ v.signers",
+    "match": {
+      "branch": "unsigned",
+      "step": 0
+    }
+  },
+    {
+    "id": "1.unsigned-theorem",
+    "story": 1,
+    "bullet": "Fails closed",
+    "clause": "(`draw_requires_payee`)",
+    "kind": "verdict",
+    "decl": "draw_requires_payee",
+    "match": {
+      "step": 2
+    },
+    "note": "The theorem quantifies over accepted draws; the trunk's draws exhibit it, the unsigned fork shows the refusal."
+  },
+    {
+    "id": "1.meter-reading",
+    "story": 1,
+    "bullet": "Shows",
+    "clause": "the counter is a meter reading",
+    "kind": "omission",
+    "note": "Interpretation; the mechanism is T1–T4."
+  },
+    {
+    "id": "1.highest-cert",
+    "story": 1,
+    "bullet": "Shows",
+    "clause": "only the highest certificate matters",
+    "kind": "omission",
+    "note": "Interpretation of `cert.spent < d + n`; the Lean ranks nothing, it checks the presented certificate."
+  },
+    {
+    "id": "2.channel-at-30-70",
+    "story": 2,
+    "bullet": "Who",
+    "clause": "the channel of story 1 at balance 30, drawn 70",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 1,
+        "balance": 30,
+        "drawn": 70
+      }
+    ]
+  },
+    {
+    "id": "2.certified-90",
+    "story": 2,
+    "bullet": "Who",
+    "clause": "certified 90",
+    "kind": "seed",
+    "expect": [
+      {
+        "cert": {
+          "tag": 1,
+          "spent": 90
+        }
+      }
+    ]
+  },
+    {
+    "id": "2.notice-period",
+    "story": 2,
+    "bullet": "The chain checks",
+    "clause": "notice ends no sooner than the notice period past the transaction's upper bound",
+    "kind": "guard",
+    "decl": "stepFn",
+    "arm": ".notice",
+    "text": "noticeEnds < v.upper + c.consts.noticePeriod",
+    "reason": "noticeTooShort"
+  },
+    {
+    "id": "2.notice-theorem",
+    "story": 2,
+    "bullet": "The chain checks",
+    "clause": "(`notice_respects_period`)",
+    "kind": "verdict",
+    "decl": "notice_respects_period",
+    "match": {
+      "step": 1
+    }
+  },
+    {
+    "id": "2.settle-bounded",
+    "story": 2,
+    "bullet": "The chain checks",
+    "clause": "settle is bounded by the certified remainder",
+    "kind": "guard",
+    "decl": "stepFn",
+    "arm": ".settle",
+    "text": "cert.spent < d + n",
+    "reason": "beyondCertified"
+  },
+    {
+    "id": "2.settle-leaves-settled",
+    "story": 2,
+    "bullet": "The chain checks",
+    "clause": "and leaves the channel settled",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".settle",
+    "text": "{ c with stage := .settled, balance := c.balance - n }",
+    "updates": [
+      "stage",
+      "balance"
+    ],
+    "match": {
+      "step": 2
+    }
+  },
+    {
+    "id": "2.settle-theorem",
+    "story": 2,
+    "bullet": "The chain checks",
+    "clause": "(`settle_bounded`)",
+    "kind": "verdict",
+    "decl": "settle_bounded",
+    "match": {
+      "step": 2
+    }
+  },
+    {
+    "id": "2.withdraw-only-settled",
+    "story": 2,
+    "bullet": "The chain checks",
+    "clause": "withdraw is accepted only from a settled channel",
+    "kind": "guard",
+    "decl": "stepFn",
+    "arm": ".withdraw",
+    "text": "| _ => .error .wrongStage",
+    "reason": "wrongStage"
+  },
+    {
+    "id": "2.withdraw-theorem",
+    "story": 2,
+    "bullet": "The chain checks",
+    "clause": "(`withdraw_only_after_settle`)",
+    "kind": "verdict",
+    "decl": "withdraw_only_after_settle",
+    "match": {
+      "step": 3
+    }
+  },
+    {
+    "id": "2.notice-at-100",
+    "story": 2,
+    "bullet": "Money",
+    "clause": "Alice gives notice at upper 100 with notice ending 110",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".notice",
+    "text": "{ c with stage := .underNotice d noticeEnds }",
+    "updates": [
+      "stage"
+    ],
+    "match": {
+      "step": 1
+    },
+    "expect": {
+      "1": {
+        "stage": {
+          "underNotice": {
+            "drawn": 70,
+            "noticeEnds": 110
+          }
+        }
+      }
+    }
+  },
+    {
+    "id": "2.settles-20",
+    "story": 2,
+    "bullet": "Money",
+    "clause": "Bob settles 20 (balance 10)",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".settle",
+    "text": "{ c with stage := .settled, balance := c.balance - n }",
+    "updates": [
+      "stage",
+      "balance"
+    ],
+    "match": {
+      "step": 2
+    },
+    "expect": {
+      "1": {
+        "balance": 10
+      }
+    }
+  },
+    {
+    "id": "2.withdraws-10",
+    "story": 2,
+    "bullet": "Money",
+    "clause": "Alice withdraws the 10",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".withdraw",
+    "text": ".ok none",
+    "gone": true,
+    "match": {
+      "step": 3
+    },
+    "note": "Where the 10 goes is not modelled: the channel leaves the ledger (Channel.lean, 'Not modelled')."
+  },
+    {
+    "id": "2.notice-105",
+    "story": 2,
+    "bullet": "Fails closed",
+    "clause": "notice ending at 105 is refused `noticeTooShort`",
+    "kind": "refusal",
+    "reason": "noticeTooShort",
+    "decl": "stepFn",
+    "arm": ".notice",
+    "text": "noticeEnds < v.upper + c.consts.noticePeriod",
+    "match": {
+      "branch": "short",
+      "step": 0
+    }
+  },
+    {
+    "id": "2.draw-under-notice",
+    "story": 2,
+    "bullet": "Fails closed",
+    "clause": "a draw under notice is refused `wrongStage`",
+    "kind": "refusal",
+    "reason": "wrongStage",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "| _ => .error .wrongStage",
+    "match": {
+      "branch": "draw-under-notice",
+      "step": 0
+    }
+  },
+    {
+    "id": "2.withdraw-before-settle",
+    "story": 2,
+    "bullet": "Fails closed",
+    "clause": "Alice withdrawing before Bob settles is refused `wrongStage`",
+    "kind": "refusal",
+    "reason": "wrongStage",
+    "decl": "stepFn",
+    "arm": ".withdraw",
+    "text": "| _ => .error .wrongStage",
+    "match": {
+      "branch": "withdraw-early",
+      "step": 0
+    }
+  },
+    {
+    "id": "2.reclaim-105",
+    "story": 2,
+    "bullet": "Fails closed",
+    "clause": "Alice reclaiming at lower 105 is refused `noticeNotElapsed`",
+    "kind": "refusal",
+    "reason": "noticeNotElapsed",
+    "decl": "stepFn",
+    "arm": ".reclaim",
+    "text": "v.lower < noticeEnds",
+    "match": {
+      "branch": "reclaim-early",
+      "step": 0
+    }
+  },
+    {
+    "id": "2.reclaim-theorem",
+    "story": 2,
+    "bullet": "Fails closed",
+    "clause": "(`reclaim_not_early`)",
+    "kind": "omission",
+    "note": "Over-attribution: `reclaim_not_early` quantifies over accepted reclaims; story 2 plays none, so no step of it exhibits the theorem. Story 3 exhibits it (C-05)."
+  },
+    {
+    "id": "2.vigilance",
+    "story": 2,
+    "bullet": "Shows",
+    "clause": "the payee's only vigilance is to look once per notice period",
+    "kind": "omission",
+    "note": "Interpretation of T12 and T13."
+  },
+    {
+    "id": "3.channel-at-30-70",
+    "story": 3,
+    "bullet": "Who",
+    "clause": "the channel of story 1 at balance 30, drawn 70",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 1,
+        "balance": 30,
+        "drawn": 70
+      }
+    ]
+  },
+    {
+    "id": "3.reclaim-under-notice",
+    "story": 3,
+    "bullet": "The chain checks",
+    "clause": "reclaim is accepted only from a channel under notice",
+    "kind": "guard",
+    "decl": "stepFn",
+    "arm": ".reclaim",
+    "text": "| _ => .error .wrongStage",
+    "reason": "wrongStage"
+  },
+    {
+    "id": "3.reclaim-notice-ended",
+    "story": 3,
+    "bullet": "The chain checks",
+    "clause": "whose notice ended before the transaction's lower bound",
+    "kind": "guard",
+    "decl": "stepFn",
+    "arm": ".reclaim",
+    "text": "v.lower < noticeEnds",
+    "reason": "noticeNotElapsed"
+  },
+    {
+    "id": "3.reclaim-theorem",
+    "story": 3,
+    "bullet": "The chain checks",
+    "clause": "(`reclaim_not_early`)",
+    "kind": "verdict",
+    "decl": "reclaim_not_early",
+    "match": {
+      "step": 3
+    }
+  },
+    {
+    "id": "3.requires-payer",
+    "story": 3,
+    "bullet": "The chain checks",
+    "clause": "it requires the payer",
+    "kind": "guard",
+    "decl": "stepFn",
+    "arm": ".reclaim",
+    "text": "c.consts.payer ∈ v.signers",
+    "reason": "notAuthorised"
+  },
+    {
+    "id": "3.payer-theorem",
+    "story": 3,
+    "bullet": "The chain checks",
+    "clause": "(`payer_steps_require_payer`)",
+    "kind": "verdict",
+    "decl": "payer_steps_require_payer",
+    "match": {
+      "step": 3
+    }
+  },
+    {
+    "id": "3.notice-100-110",
+    "story": 3,
+    "bullet": "Money",
+    "clause": "notice at upper 100 ending 110",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".notice",
+    "text": "{ c with stage := .underNotice d noticeEnds }",
+    "updates": [
+      "stage"
+    ],
+    "match": {
+      "step": 1
+    },
+    "expect": {
+      "1": {
+        "stage": {
+          "underNotice": {
+            "drawn": 70,
+            "noticeEnds": 110
+          }
+        }
+      }
+    }
+  },
+    {
+    "id": "3.reclaims-30",
+    "story": 3,
+    "bullet": "Money",
+    "clause": "at lower 110 Alice reclaims 30",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".reclaim",
+    "text": ".ok none",
+    "gone": true,
+    "match": {
+      "step": 3
+    }
+  },
+    {
+    "id": "3.reclaim-109",
+    "story": 3,
+    "bullet": "Fails closed",
+    "clause": "reclaim at lower 109 is refused `noticeNotElapsed`",
+    "kind": "refusal",
+    "reason": "noticeNotElapsed",
+    "decl": "stepFn",
+    "arm": ".reclaim",
+    "text": "v.lower < noticeEnds",
+    "match": {
+      "branch": "early",
+      "step": 1
+    }
+  },
+    {
+    "id": "3.bob-reclaims",
+    "story": 3,
+    "bullet": "Fails closed",
+    "clause": "Bob reclaiming is refused `notAuthorised`",
+    "kind": "refusal",
+    "reason": "notAuthorised",
+    "decl": "stepFn",
+    "arm": ".reclaim",
+    "text": "c.consts.payer ∈ v.signers",
+    "match": {
+      "branch": "payee-reclaims",
+      "step": 0
+    }
+  },
+    {
+    "id": "3.silence-forfeits",
+    "story": 3,
+    "bullet": "Shows",
+    "clause": "silence forfeits",
+    "kind": "omission",
+    "note": "Interpretation of T13."
+  },
+    {
+    "id": "3.keeps-nothing",
+    "story": 3,
+    "bullet": "Shows",
+    "clause": "the payee who ignores a notice keeps nothing uncollected",
+    "kind": "omission",
+    "note": "Reclaim returns everything: `.ok none` takes the channel off the ledger; where the value goes is not modelled."
+  },
+    {
+    "id": "4.channel-at-60-40",
+    "story": 4,
+    "bullet": "Who",
+    "clause": "the channel of story 1 at balance 60, drawn 40",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 1,
+        "balance": 60,
+        "drawn": 40
+      }
+    ]
+  },
+    {
+    "id": "4.fund-keeps-stage",
+    "story": 4,
+    "bullet": "The chain checks",
+    "clause": "a fund keeps the stage and strictly increases the balance",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".fund",
+    "text": "{ c with balance := c.balance + n }",
+    "updates": [
+      "balance"
+    ],
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "4.fund-theorem",
+    "story": 4,
+    "bullet": "The chain checks",
+    "clause": "(`fund_only_funds`)",
+    "kind": "verdict",
+    "decl": "fund_only_funds",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "4.requires-payer",
+    "story": 4,
+    "bullet": "The chain checks",
+    "clause": "it requires the payer",
+    "kind": "guard",
+    "decl": "stepFn",
+    "arm": ".fund",
+    "text": "c.consts.payer ∈ v.signers",
+    "reason": "notAuthorised"
+  },
+    {
+    "id": "4.payer-theorem",
+    "story": 4,
+    "bullet": "The chain checks",
+    "clause": "(`payer_steps_require_payer`)",
+    "kind": "verdict",
+    "decl": "payer_steps_require_payer",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "4.counter-never-decreases",
+    "story": 4,
+    "bullet": "The chain checks",
+    "clause": "the counter never decreases (`drawn_monotone`)",
+    "kind": "verdict",
+    "decl": "drawn_monotone",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "4.funds-50",
+    "story": 4,
+    "bullet": "Money",
+    "clause": "Alice funds 50: balance 110, drawn 40",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".fund",
+    "text": "{ c with balance := c.balance + n }",
+    "updates": [
+      "balance"
+    ],
+    "match": {
+      "step": 0
+    },
+    "expect": {
+      "1": {
+        "balance": 110,
+        "drawn": 40
+      }
+    }
+  },
+    {
+    "id": "4.fund-0",
+    "story": 4,
+    "bullet": "Fails closed",
+    "clause": "a fund of 0 is refused `zeroAmount`",
+    "kind": "refusal",
+    "reason": "zeroAmount",
+    "decl": "stepFn",
+    "arm": ".fund",
+    "text": "n = 0",
+    "match": {
+      "branch": "zero",
+      "step": 0
+    }
+  },
+    {
+    "id": "4.bob-funds",
+    "story": 4,
+    "bullet": "Fails closed",
+    "clause": "Bob funding is refused `notAuthorised`",
+    "kind": "refusal",
+    "reason": "notAuthorised",
+    "decl": "stepFn",
+    "arm": ".fund",
+    "text": "c.consts.payer ∈ v.signers",
+    "match": {
+      "branch": "payee-funds",
+      "step": 0
+    }
+  },
+    {
+    "id": "4.over-balance",
+    "story": 4,
+    "bullet": "Fails closed",
+    "clause": "a draw the certificate admits but the balance cannot cover (certified 150, draw 70 at balance 60) is refused `insufficientBalance`",
+    "kind": "refusal",
+    "reason": "insufficientBalance",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "c.balance < n",
+    "match": {
+      "branch": "over-balance",
+      "step": 1
+    }
+  },
+    {
+    "id": "4.perpetual",
+    "story": 4,
+    "bullet": "Shows",
+    "clause": "a channel is perpetual",
+    "kind": "omission",
+    "note": "Interpretation: no step ends a channel by exhaustion."
+  },
+    {
+    "id": "4.exhausting-never-ends",
+    "story": 4,
+    "bullet": "Shows",
+    "clause": "exhausting it never ends it",
+    "kind": "omission",
+    "note": "The only `.ok none` results are withdraw, reclaim and mutual; a draw of the whole balance leaves `.active` with balance 0. Not a theorem of the goals file (C-08)."
+  },
+    {
+    "id": "5.two-receivables",
+    "story": 5,
+    "bullet": "Who",
+    "clause": "two channels where Bob is `payee` (from Alice, and from a second payer)",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 1,
+        "payer": {
+          "key": {
+            "k": 1
+          }
+        },
+        "payee": {
+          "key": {
+            "k": 2
+          }
+        }
+      },
+      {
+        "tag": 4,
+        "payer": {
+          "key": {
+            "k": 7
+          }
+        },
+        "payee": {
+          "key": {
+            "k": 2
+          }
+        }
+      }
+    ],
+    "note": "The second payer is unnamed in the stories; key 7 (C-02)."
+  },
+    {
+    "id": "5.one-payable",
+    "story": 5,
+    "bullet": "Who",
+    "clause": "one channel where Bob is `payer` and Carol is `payee`",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 2,
+        "payer": {
+          "key": {
+            "k": 2
+          }
+        },
+        "payee": {
+          "key": {
+            "k": 3
+          }
+        }
+      }
+    ]
+  },
+    {
+    "id": "5.bob-key-all",
+    "story": 5,
+    "bullet": "Who",
+    "clause": "Bob is a key on all three",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 1,
+        "payeeKind": "key"
+      },
+      {
+        "tag": 4,
+        "payeeKind": "key"
+      },
+      {
+        "tag": 2,
+        "payerKind": "key"
+      }
+    ]
+  },
+    {
+    "id": "5.one-view",
+    "story": 5,
+    "bullet": "The chain checks",
+    "clause": "every step of a batch is checked under one view",
+    "kind": "structure",
+    "decl": "txFn",
+    "text": "stepAll (view env tx) tx.steps",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "5.sweep-with-key",
+    "story": 5,
+    "bullet": "The chain checks",
+    "clause": "the sweep is accepted with Bob's key (`sweep_with_key`)",
+    "kind": "verdict",
+    "decl": "sweep_with_key",
+    "match": {
+      "branch": "two-channel",
+      "step": 0
+    },
+    "note": "The theorem is stated for exactly two steps of one amount; the story's three-step batch is not an instance, the two-channel fork is (C-07)."
+  },
+    {
+    "id": "5.no-twice",
+    "story": 5,
+    "bullet": "The chain checks",
+    "clause": "no channel is stepped twice (`no_serial_hop`)",
+    "kind": "verdict",
+    "decl": "no_serial_hop",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "5.draw-40-25",
+    "story": 5,
+    "bullet": "Money",
+    "clause": "draw 40 and 25 from the two receivables",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "{ c with stage := .active (d + n), balance := c.balance - n }",
+    "updates": [
+      "stage",
+      "balance"
+    ],
+    "match": {
+      "step": 0
+    },
+    "expect": {
+      "1": {
+        "balance": 60,
+        "drawn": 40
+      },
+      "4": {
+        "balance": 25,
+        "drawn": 25
+      }
+    }
+  },
+    {
+    "id": "5.fund-65",
+    "story": 5,
+    "bullet": "Money",
+    "clause": "fund 65 into the payable",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".fund",
+    "text": "{ c with balance := c.balance + n }",
+    "updates": [
+      "balance"
+    ],
+    "match": {
+      "step": 0
+    },
+    "expect": {
+      "2": {
+        "balance": 115
+      }
+    }
+  },
+    {
+    "id": "5.wallet-never-holds",
+    "story": 5,
+    "bullet": "Money",
+    "clause": "Bob's wallet never holds it",
+    "kind": "omission",
+    "note": "The Lean has no wallets; value moves between channels inside one transaction."
+  },
+    {
+    "id": "5.duplicate",
+    "story": 5,
+    "bullet": "Fails closed",
+    "clause": "the same channel listed twice is refused `duplicateChannel`",
+    "kind": "refusal",
+    "reason": "duplicateChannel",
+    "decl": "txFn",
+    "arm": null,
+    "text": "¬ nodupTags (tx.steps.map tagOf)",
+    "match": {
+      "branch": "duplicate",
+      "step": 0
+    }
+  },
+    {
+    "id": "5.no-key",
+    "story": 5,
+    "bullet": "Fails closed",
+    "clause": "without Bob's key the draw is refused `notAuthorised`",
+    "kind": "refusal",
+    "reason": "notAuthorised",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "c.consts.payee ∈ v.signers",
+    "match": {
+      "branch": "no-key",
+      "step": 0
+    }
+  },
+    {
+    "id": "5.key-theorem",
+    "story": 5,
+    "bullet": "Fails closed",
+    "clause": "(`key_payee_needs_key`)",
+    "kind": "verdict",
+    "decl": "key_payee_needs_key",
+    "match": {
+      "step": 0
+    },
+    "note": "The theorem quantifies over accepted transactions; the trunk exhibits it, the fork shows the refusal."
+  },
+    {
+    "id": "5.concentration",
+    "story": 5,
+    "bullet": "Shows",
+    "clause": "concentration — many collection positions into one funding position — is a batch, not a feature",
+    "kind": "omission",
+    "note": "Interpretation."
+  },
+    {
+    "id": "6.alice-payee-script",
+    "story": 6,
+    "bullet": "Who",
+    "clause": "Alice's channel has `payee = script s`",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 1,
+        "payee": {
+          "script": {
+            "s": 20
+          }
+        }
+      }
+    ]
+  },
+    {
+    "id": "6.bob-payer-script",
+    "story": 6,
+    "bullet": "Who",
+    "clause": "Bob's channel to Carol has `payer = script s`",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 2,
+        "payer": {
+          "script": {
+            "s": 20
+          }
+        },
+        "payee": {
+          "key": {
+            "k": 3
+          }
+        }
+      }
+    ]
+  },
+    {
+    "id": "6.policy",
+    "story": 6,
+    "bullet": "Who",
+    "clause": "the policy for `s` names that channel — its full constants, not just its tag — as the one destination, carve-out 0, minimum sweep 10",
+    "kind": "seed",
+    "expect": [
+      {
+        "policy": [
+          20,
+          {
+            "destination": {
+              "tag": 2,
+              "certKey": 2,
+              "payer": {
+                "script": {
+                  "s": 20
+                }
+              },
+              "payee": {
+                "key": {
+                  "k": 3
+                }
+              },
+              "noticePeriod": 10
+            },
+            "carveOut": 0,
+            "minSweep": 10,
+            "consentKey": 2
+          }
+        ]
+      }
+    ]
+  },
+    {
+    "id": "6.kay-no-key",
+    "story": 6,
+    "bullet": "Who",
+    "clause": "Kay holds no key that matters",
+    "kind": "transaction",
+    "match": {
+      "step": 0
+    },
+    "expect": {
+      "keySigners": []
+    },
+    "note": "The machine has no submitter; the request carries no key signer."
+  },
+    {
+    "id": "6.script-by-policy",
+    "story": 6,
+    "bullet": "The chain checks",
+    "clause": "a script is satisfied by its policy over the whole transaction, not by a key",
+    "kind": "structure",
+    "decl": "view",
+    "text": "((scriptsMentioned tx).filter (policyHolds env tx)).map .script",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "6.no-key-theorem",
+    "story": 6,
+    "bullet": "The chain checks",
+    "clause": "(`sweep_needs_no_key`)",
+    "kind": "verdict",
+    "decl": "sweep_needs_no_key",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "6.pinned",
+    "story": 6,
+    "bullet": "The chain checks",
+    "clause": "what the script's channels release lands in its destination (`pinned_destination`)",
+    "kind": "verdict",
+    "decl": "pinned_destination",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "6.release-bounded",
+    "story": 6,
+    "bullet": "The chain checks",
+    "clause": "and so does the balance that actually left them (`script_release_bounded`)",
+    "kind": "verdict",
+    "decl": "script_release_bounded",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "6.min",
+    "story": 6,
+    "bullet": "The chain checks",
+    "clause": "a non-zero draw meets the minimum (`min_sweep_enforced`)",
+    "kind": "verdict",
+    "decl": "min_sweep_enforced",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "6.kay-draws-40",
+    "story": 6,
+    "bullet": "Money",
+    "clause": "Kay draws 40 from Alice's channel into Carol's",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "{ c with stage := .active (d + n), balance := c.balance - n }",
+    "updates": [
+      "stage",
+      "balance"
+    ],
+    "match": {
+      "step": 0
+    },
+    "expect": {
+      "1": {
+        "balance": 60,
+        "drawn": 40
+      },
+      "2": {
+        "balance": 90
+      }
+    }
+  },
+    {
+    "id": "6.no-key-signs",
+    "story": 6,
+    "bullet": "Money",
+    "clause": "no key signs",
+    "kind": "transaction",
+    "match": {
+      "step": 0
+    },
+    "expect": {
+      "keySigners": []
+    }
+  },
+    {
+    "id": "6.not-pinned",
+    "story": 6,
+    "bullet": "Fails closed",
+    "clause": "a sweep whose fund lands in a channel not pinned is refused `notAuthorised`",
+    "kind": "refusal",
+    "reason": "notAuthorised",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "c.consts.payee ∈ v.signers",
+    "via": {
+      "decl": "policyHolds",
+      "text": "decide (drawn ≤ fundedInto s p tx + p.carveOut)"
+    },
+    "match": {
+      "branch": "not-pinned",
+      "step": 1
+    }
+  },
+    {
+    "id": "6.draw-5",
+    "story": 6,
+    "bullet": "Fails closed",
+    "clause": "a draw of 5 is refused `notAuthorised` (below the minimum)",
+    "kind": "refusal",
+    "reason": "notAuthorised",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "c.consts.payee ∈ v.signers",
+    "via": {
+      "decl": "policyHolds",
+      "text": "decide (p.minSweep ≤ drawn)"
+    },
+    "match": {
+      "branch": "below-min",
+      "step": 0
+    }
+  },
+    {
+    "id": "6.mallory",
+    "story": 6,
+    "bullet": "Fails closed",
+    "clause": "Mallory drawing Alice's channel into her own channel is refused `notAuthorised`",
+    "kind": "refusal",
+    "reason": "notAuthorised",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "c.consts.payee ∈ v.signers",
+    "via": {
+      "decl": "policyHolds",
+      "text": "decide (drawn ≤ fundedInto s p tx + p.carveOut)"
+    },
+    "match": {
+      "branch": "mallory",
+      "step": 1
+    }
+  },
+    {
+    "id": "6.impostor",
+    "story": 6,
+    "bullet": "Fails closed",
+    "clause": "Mallory opening an impostor channel with Carol's tag but her own certificate key and payee, and sweeping into it, is refused `notAuthorised`",
+    "kind": "refusal",
+    "reason": "notAuthorised",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "c.consts.payee ∈ v.signers",
+    "via": {
+      "decl": "landedIn",
+      "text": "c.consts = p.destination ∧ c.consts.payer = .script s"
+    },
+    "match": {
+      "branch": "impostor",
+      "step": 1
+    },
+    "note": "The audit's F01 witness: under a tag-only destination this sweep was accepted."
+  },
+    {
+    "id": "6.full-identity",
+    "story": 6,
+    "bullet": "Fails closed",
+    "clause": "the destination is the channel's full identity",
+    "kind": "structure",
+    "decl": "landedIn",
+    "text": "c.consts = p.destination",
+    "match": {
+      "branch": "impostor",
+      "step": 1
+    }
+  },
+    {
+    "id": "6.donation-allowed",
+    "story": 6,
+    "bullet": "Shows",
+    "clause": "the Lean allows anyone to fund Bob's payable directly (`drawnFrom` is zero, so the policy holds)",
+    "kind": "guard",
+    "decl": "policyHolds",
+    "text": "decide (drawn = 0)",
+    "match": {
+      "branch": "donation",
+      "step": 0
+    }
+  },
+    {
+    "id": "6.donation-discharges-nothing",
+    "story": 6,
+    "bullet": "Shows",
+    "clause": "a donation, which discharges nothing",
+    "kind": "omission",
+    "note": "No counter moves on a fund (T7); what the funder gives up is outside the model."
+  },
+    {
+    "id": "6.recorded-permitted",
+    "story": 6,
+    "bullet": "Shows",
+    "clause": "recorded as permitted, not as a defect",
+    "kind": "omission",
+    "note": "C-09: played as the Lean allows it today; no ruling pending."
+  },
+    {
+    "id": "7.as-story-6",
+    "story": 7,
+    "bullet": "Who",
+    "clause": "as story 6",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 1,
+        "payee": {
+          "script": {
+            "s": 20
+          }
+        }
+      },
+      {
+        "tag": 2,
+        "payer": {
+          "script": {
+            "s": 20
+          }
+        }
+      },
+      {
+        "policy": [
+          20,
+          {
+            "destination": {
+              "tag": 2,
+              "certKey": 2,
+              "payer": {
+                "script": {
+                  "s": 20
+                }
+              },
+              "payee": {
+                "key": {
+                  "k": 3
+                }
+              },
+              "noticePeriod": 10
+            },
+            "carveOut": 0,
+            "minSweep": 10,
+            "consentKey": 2
+          }
+        ]
+      }
+    ]
+  },
+    {
+    "id": "7.alice-submits",
+    "story": 7,
+    "bullet": "Who",
+    "clause": "but Alice builds and submits",
+    "kind": "omission",
+    "note": "The machine has no submitter; the request carries no key signer, so `sweep_needs_no_key` (keySigners = []) applies. Alice's fee signature is outside the model (C-10)."
+  },
+    {
+    "id": "7.same-acceptance",
+    "story": 7,
+    "bullet": "The chain checks",
+    "clause": "the same acceptance as story 6 (`sweep_needs_no_key`)",
+    "kind": "verdict",
+    "decl": "sweep_needs_no_key",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "7.counter-exact",
+    "story": 7,
+    "bullet": "The chain checks",
+    "clause": "the draw advances Alice's counter by exactly what moved (`draw_no_premium`)",
+    "kind": "verdict",
+    "decl": "draw_no_premium",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "7.draw-40-into-carols",
+    "story": 7,
+    "bullet": "Money",
+    "clause": "draw 40 from Alice's channel into Carol's: Alice's drawn 0 → 40, balance 100 → 60, Carol's channel 50 → 90",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "{ c with stage := .active (d + n), balance := c.balance - n }",
+    "updates": [
+      "stage",
+      "balance"
+    ],
+    "match": {
+      "step": 0
+    },
+    "expect": {
+      "1": {
+        "balance": 60,
+        "drawn": 40
+      },
+      "2": {
+        "balance": 90
+      }
+    }
+  },
+    {
+    "id": "7.wallet-fee",
+    "story": 7,
+    "bullet": "Money",
+    "clause": "Alice's wallet pays only the fee",
+    "kind": "omission",
+    "note": "Fees and wallets are not modelled (Channel.lean, 'Not modelled')."
+  },
+    {
+    "id": "7.push-beyond",
+    "story": 7,
+    "bullet": "Fails closed",
+    "clause": "a push above the certified figure is refused `beyondCertified`",
+    "kind": "refusal",
+    "reason": "beyondCertified",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "cert.spent < d + n",
+    "match": {
+      "branch": "beyond",
+      "step": 0
+    }
+  },
+    {
+    "id": "7.topping-up-capacity",
+    "story": 7,
+    "bullet": "Shows",
+    "clause": "topping up buys capacity",
+    "kind": "omission",
+    "note": "Interpretation of T7."
+  },
+    {
+    "id": "7.pushing-discharges",
+    "story": 7,
+    "bullet": "Shows",
+    "clause": "pushing discharges an obligation",
+    "kind": "omission",
+    "note": "Interpretation of T1."
+  },
+    {
+    "id": "8.carve-out-2",
+    "story": 8,
+    "bullet": "Who",
+    "clause": "as story 6 with carve-out 2",
+    "kind": "seed",
+    "expect": [
+      {
+        "policy": [
+          20,
+          {
+            "destination": {
+              "tag": 2,
+              "certKey": 2,
+              "payer": {
+                "script": {
+                  "s": 20
+                }
+              },
+              "payee": {
+                "key": {
+                  "k": 3
+                }
+              },
+              "noticePeriod": 10
+            },
+            "carveOut": 2,
+            "minSweep": 10,
+            "consentKey": 2
+          }
+        ]
+      }
+    ]
+  },
+    {
+    "id": "8.coverage-bounded",
+    "story": 8,
+    "bullet": "The chain checks",
+    "clause": "coverage is bounded by destinations plus the carve-out",
+    "kind": "guard",
+    "decl": "policyHolds",
+    "text": "decide (drawn ≤ fundedInto s p tx + p.carveOut)",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "8.pinned-theorem",
+    "story": 8,
+    "bullet": "The chain checks",
+    "clause": "(`pinned_destination`)",
+    "kind": "verdict",
+    "decl": "pinned_destination",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "8.draw-40-fund-38",
+    "story": 8,
+    "bullet": "Money",
+    "clause": "draw 40, fund 38 into Carol's channel",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".fund",
+    "text": "{ c with balance := c.balance + n }",
+    "updates": [
+      "balance"
+    ],
+    "match": {
+      "step": 0
+    },
+    "expect": {
+      "1": {
+        "balance": 60,
+        "drawn": 40
+      },
+      "2": {
+        "balance": 88
+      }
+    }
+  },
+    {
+    "id": "8.two-leave",
+    "story": 8,
+    "bullet": "Money",
+    "clause": "2 leave the accounting",
+    "kind": "structure",
+    "decl": "policyHolds",
+    "text": "p.carveOut",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "8.carve-0",
+    "story": 8,
+    "bullet": "Fails closed",
+    "clause": "the same transaction under carve-out 0 is refused `notAuthorised`",
+    "kind": "refusal",
+    "reason": "notAuthorised",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "c.consts.payee ∈ v.signers",
+    "via": {
+      "decl": "policyHolds",
+      "text": "decide (drawn ≤ fundedInto s p tx + p.carveOut)"
+    },
+    "match": {
+      "branch": "carve-0",
+      "step": 1
+    }
+  },
+    {
+    "id": "8.fund-37",
+    "story": 8,
+    "bullet": "Fails closed",
+    "clause": "fund 37 under carve-out 2 is refused `notAuthorised`",
+    "kind": "refusal",
+    "reason": "notAuthorised",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "c.consts.payee ∈ v.signers",
+    "via": {
+      "decl": "policyHolds",
+      "text": "decide (drawn ≤ fundedInto s p tx + p.carveOut)"
+    },
+    "match": {
+      "branch": "short",
+      "step": 0
+    }
+  },
+    {
+    "id": "8.counter-never-pays",
+    "story": 8,
+    "bullet": "Shows",
+    "clause": "the counter never pays a fee",
+    "kind": "verdict",
+    "decl": "draw_no_premium",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "8.policy-does",
+    "story": 8,
+    "bullet": "Shows",
+    "clause": "the policy does",
+    "kind": "structure",
+    "decl": "policyHolds",
+    "text": "p.carveOut",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "9.both-keys",
+    "story": 9,
+    "bullet": "Who",
+    "clause": "Alice (key) and Bob on the channel of story 1",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 1,
+        "payer": {
+          "key": {
+            "k": 1
+          }
+        },
+        "payee": {
+          "key": {
+            "k": 2
+          }
+        },
+        "payerKind": "key",
+        "payeeKind": "key"
+      }
+    ]
+  },
+    {
+    "id": "9.bob-as-script",
+    "story": 9,
+    "bullet": "Who",
+    "clause": "then Alice and Bob-as-a-script (story 6's channel), whose policy names Bob's cold key as its consent key",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 8,
+        "payer": {
+          "key": {
+            "k": 1
+          }
+        },
+        "payeeKind": "script"
+      },
+      {
+        "policy": [
+          20,
+          {
+            "destination": {
+              "tag": 2,
+              "certKey": 2,
+              "payer": {
+                "script": {
+                  "s": 20
+                }
+              },
+              "payee": {
+                "key": {
+                  "k": 3
+                }
+              },
+              "noticePeriod": 10
+            },
+            "carveOut": 0,
+            "minSweep": 10,
+            "consentKey": 2
+          }
+        ]
+      }
+    ],
+    "note": "Story 6's channel and policy, replayed here; the consent key is Bob's cold key (key 2) by the stories' cast (C-02), the value the stories chose, not the Lean's."
+  },
+    {
+    "id": "9.requires-both",
+    "story": 9,
+    "bullet": "The chain checks",
+    "clause": "a mutual step requires the consent of both participants",
+    "kind": "guard",
+    "decl": "stepFn",
+    "arm": ".mutual",
+    "texts": [
+      "consents v c.consts.payer",
+      "consents v c.consts.payee"
+    ],
+    "reason": "notAuthorised"
+  },
+    {
+    "id": "9.mutual-theorem",
+    "story": 9,
+    "bullet": "The chain checks",
+    "clause": "(`mutual_requires_both`",
+    "kind": "verdict",
+    "decl": "mutual_requires_both",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "9.nothing-else",
+    "story": 9,
+    "bullet": "The chain checks",
+    "clause": "and checks nothing else",
+    "kind": "no-guard",
+    "decl": "stepFn",
+    "arm": ".mutual",
+    "sites": [
+      "consents v c.consts.payer",
+      "consents v c.consts.payee"
+    ]
+  },
+    {
+    "id": "9.consents-guard",
+    "story": 9,
+    "bullet": "The chain checks",
+    "clause": "a script consents only when its consent key signed",
+    "kind": "guard",
+    "decl": "view",
+    "text": "(env.policy s).consentKey ∈ tx.keySigners",
+    "match": {
+      "step": 1
+    }
+  },
+    {
+    "id": "9.consents-theorem",
+    "story": 9,
+    "bullet": "The chain checks",
+    "clause": "(`mutual_needs_consent`",
+    "kind": "verdict",
+    "decl": "mutual_needs_consent",
+    "match": {
+      "step": 1
+    }
+  },
+    {
+    "id": "9.policy-not-consent",
+    "story": 9,
+    "bullet": "The chain checks",
+    "clause": "a policy holding is never consent",
+    "kind": "structure",
+    "decl": "consents",
+    "text": "| .script s => s ∈ v.consents",
+    "match": {
+      "branch": "against-script",
+      "step": 0
+    },
+    "note": "A script's consent is membership in the view's consents — the consent key having signed — never the collection policy holding."
+  },
+    {
+    "id": "9.re-point",
+    "story": 9,
+    "bullet": "Money",
+    "clause": "Alice and Bob re-point the key channel to a new payee and halve the balance in one step.",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".mutual",
+    "text": ".ok next",
+    "updates": [
+      "consts",
+      "balance"
+    ],
+    "match": {
+      "step": 0
+    },
+    "expect": {
+      "1": {
+        "balance": 30,
+        "payee": {
+          "key": {
+            "k": 3
+          }
+        }
+      }
+    },
+    "note": "Where the halved 30 goes is not modelled (C-11). The result is whatever both consented to; I7 states it exactly."
+  },
+    {
+    "id": "9.end-instantly",
+    "story": 9,
+    "bullet": "Money",
+    "clause": "On the script channel, Alice's key and Bob's cold key end it instantly, no notice period, 40 to Bob and 60 to Alice.",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".mutual",
+    "text": ".ok next",
+    "gone": true,
+    "match": {
+      "step": 1
+    },
+    "note": "The 40/60 split is the stories' narration of where the value goes; the model records only the channel leaving the ledger (C-11)."
+  },
+    {
+    "id": "9.alice-alone",
+    "story": 9,
+    "bullet": "Fails closed",
+    "clause": "Alice alone is refused `notAuthorised`",
+    "kind": "refusal",
+    "reason": "notAuthorised",
+    "decl": "stepFn",
+    "arm": ".mutual",
+    "text": "consents v c.consts.payee",
+    "match": {
+      "branch": "one-signature",
+      "step": 0
+    }
+  },
+    {
+    "id": "9.bob-alone",
+    "story": 9,
+    "bullet": "Fails closed",
+    "clause": "Bob alone is refused `notAuthorised`",
+    "kind": "refusal",
+    "reason": "notAuthorised",
+    "decl": "stepFn",
+    "arm": ".mutual",
+    "text": "consents v c.consts.payer",
+    "match": {
+      "branch": "one-signature",
+      "step": 1
+    }
+  },
+    {
+    "id": "9.against-script",
+    "story": 9,
+    "bullet": "Fails closed",
+    "clause": "Alice against Bob's script position without the consent key is refused `notAuthorised`",
+    "kind": "refusal",
+    "reason": "notAuthorised",
+    "decl": "stepFn",
+    "arm": ".mutual",
+    "text": "consents v c.consts.payee",
+    "match": {
+      "branch": "against-script",
+      "step": 0
+    },
+    "note": "The script is among the signers (its policy holds on a transaction that releases nothing) but not in the view's consents; the fork pins the whole view."
+  },
+    {
+    "id": "9.draws-nothing",
+    "story": 9,
+    "bullet": "Fails closed",
+    "clause": "even though a transaction that draws nothing satisfies the policy",
+    "kind": "structure",
+    "decl": "view",
+    "text": "policyHolds env tx",
+    "match": {
+      "branch": "against-script",
+      "step": 0
+    }
+  },
+    {
+    "id": "9.in-batch",
+    "story": 9,
+    "bullet": "Fails closed",
+    "clause": "a mutual inside a batch with another channel is refused `mutualNotSolo`",
+    "kind": "refusal",
+    "reason": "mutualNotSolo",
+    "decl": "txFn",
+    "arm": null,
+    "text": "hasMutual tx.steps",
+    "match": {
+      "branch": "in-batch",
+      "step": 1
+    }
+  },
+    {
+    "id": "9.nothing-impossible",
+    "story": 9,
+    "bullet": "Shows",
+    "clause": "nothing is impossible bilaterally",
+    "kind": "omission",
+    "note": "Interpretation of `.mutual next`: any continuation, no further check beyond both consents."
+  },
+    {
+    "id": "9.script-can-agree",
+    "story": 9,
+    "bullet": "Shows",
+    "clause": "and a script payee can still agree",
+    "kind": "verdict",
+    "decl": "consents_script",
+    "match": {
+      "step": 1
+    }
+  },
+    {
+    "id": "9.cold-key",
+    "story": 9,
+    "bullet": "Shows",
+    "clause": "with its cold key, never through its collection policy",
+    "kind": "structure",
+    "decl": "Policy",
+    "text": "consentKey : Key",
+    "match": {
+      "step": 1
+    }
+  },
+      {
+    "id": "10.chain",
+    "story": 10,
+    "bullet": "Who",
+    "clause": "Alice → Bob → Carol",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 1,
+        "payer": {
+          "key": {
+            "k": 1
+          }
+        },
+        "payee": {
+          "script": {
+            "s": 20
+          }
+        }
+      },
+      {
+        "tag": 2,
+        "payer": {
+          "script": {
+            "s": 20
+          }
+        },
+        "payee": {
+          "script": {
+            "s": 30
+          }
+        }
+      },
+      {
+        "tag": 3,
+        "payer": {
+          "script": {
+            "s": 30
+          }
+        }
+      }
+    ],
+    "note": "Carol's payable is closed to Alice (tag 3, payee key 1): the stories name no fourth party (C-03)."
+  },
+    {
+    "id": "10.every-position-script",
+    "story": 10,
+    "bullet": "Who",
+    "clause": "every position a script with a pinned destination",
+    "kind": "seed",
+    "expect": [
+      {
+        "tag": 1,
+        "payeeKind": "script"
+      },
+      {
+        "tag": 2,
+        "payerKind": "script",
+        "payeeKind": "script"
+      },
+      {
+        "tag": 3,
+        "payerKind": "script"
+      },
+      {
+        "policy": [
+          20,
+          {
+            "destination": {
+              "tag": 2,
+              "certKey": 2,
+              "payer": {
+                "script": {
+                  "s": 20
+                }
+              },
+              "payee": {
+                "script": {
+                  "s": 30
+                }
+              },
+              "noticePeriod": 10
+            },
+            "carveOut": 0,
+            "minSweep": 10,
+            "consentKey": 2
+          }
+        ]
+      },
+      {
+        "policy": [
+          30,
+          {
+            "destination": {
+              "tag": 3,
+              "certKey": 3,
+              "payer": {
+                "script": {
+                  "s": 30
+                }
+              },
+              "payee": {
+                "key": {
+                  "k": 1
+                }
+              },
+              "noticePeriod": 10
+            },
+            "carveOut": 0,
+            "minSweep": 10,
+            "consentKey": 3
+          }
+        ]
+      }
+    ],
+    "note": "Every swept position is a script; Alice's payer position stays a key (she funds), read as outside 'every position' (C-03)."
+  },
+    {
+    "id": "10.no-serial-hop",
+    "story": 10,
+    "bullet": "The chain checks",
+    "clause": "a channel funded in a transaction is not drawn in it (`no_serial_hop`)",
+    "kind": "verdict",
+    "decl": "no_serial_hop",
+    "match": {
+      "step": 0
+    }
+  },
+    {
+    "id": "10.hop-1",
+    "story": 10,
+    "bullet": "Money",
+    "clause": "Kay pushes Alice's 40 into Bob's payable",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "{ c with stage := .active (d + n), balance := c.balance - n }",
+    "updates": [
+      "stage",
+      "balance"
+    ],
+    "match": {
+      "step": 0
+    },
+    "expect": {
+      "1": {
+        "balance": 60,
+        "drawn": 40
+      },
+      "2": {
+        "balance": 90
+      }
+    }
+  },
+    {
+    "id": "10.hop-2",
+    "story": 10,
+    "bullet": "Money",
+    "clause": "a second transaction pushes Bob's 40 into Carol's",
+    "kind": "post-state",
+    "decl": "stepFn",
+    "arm": ".draw",
+    "text": "{ c with stage := .active (d + n), balance := c.balance - n }",
+    "updates": [
+      "stage",
+      "balance"
+    ],
+    "match": {
+      "step": 1
+    },
+    "expect": {
+      "2": {
+        "balance": 50,
+        "drawn": 40
+      },
+      "3": {
+        "balance": 60
+      }
+    }
+  },
+    {
+    "id": "10.both-hops",
+    "story": 10,
+    "bullet": "Fails closed",
+    "clause": "both hops in one transaction are refused `duplicateChannel`",
+    "kind": "refusal",
+    "reason": "duplicateChannel",
+    "decl": "txFn",
+    "arm": null,
+    "text": "¬ nodupTags (tx.steps.map tagOf)",
+    "match": {
+      "branch": "both-hops",
+      "step": 0
+    }
+  },
+    {
+    "id": "10.nothing-in-flight",
+    "story": 10,
+    "bullet": "Shows",
+    "clause": "nothing is ever in flight",
+    "kind": "omission",
+    "note": "Interpretation of T16."
+  },
+    {
+    "id": "10.hop-lands-settled",
+    "story": 10,
+    "bullet": "Shows",
+    "clause": "each hop lands settled before the next begins, so no conditional payments are needed",
+    "kind": "omission",
+    "note": "Interpretation; 'settled' here is the story's word for a landed transaction, not the Lean's `.settled` stage (C-12)."
+  }
+  ]
+}

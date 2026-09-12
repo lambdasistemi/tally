@@ -3,3 +3,9 @@
 
 # MkDocs build output
 /site/
+
+# Lean build artifacts
+lean/.lake/
+
+# Ignored per-lane runtime gate
+/gate.sh

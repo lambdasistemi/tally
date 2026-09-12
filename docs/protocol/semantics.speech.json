@@ -1,0 +1,92 @@
+{
+  "who-wants-this": [
+    {
+      "text": "Who wants this.",
+      "pause": 500
+    },
+    {
+      "text": "A reviewer who needs the exact shape of every value the validator sees, in the words the Lean uses, before reading any theorem. Every type below is a declaration in lean/Tally/Channel.lean; the names are the same.",
+      "pause": 400
+    }
+  ],
+  "the-types": [
+    {
+      "text": "The types.",
+      "pause": 500
+    },
+    {
+      "text": "The class diagram: a Channel holds Constants, a Stage and a balance. Constants hold the tag, the certificate key, the payer and payee credentials, and the notice period. A Stage is active with a drawn counter, under notice with the counter and the notice end, or settled. A SpendCert holds a key, a tag and the spent figure, and binds to the constants by key and tag. A Credential is a key or a script, and a script is satisfied by its Policy of one destination, a carve-out, a minimum sweep and the consent key whose signature is the script’s consent to a mutual.",
+      "pause": 400
+    },
+    {
+      "text": "Constants :   Fixed for the life of a channel: the tag that binds certificates to it, the certKey certificates must verify against, the payer and payee credentials, and the noticePeriod — the least notice the payer must give.",
+      "pause": 400
+    },
+    {
+      "text": "Channel :   One utxo at the validator: its constants, its stage, and the balance locked there.",
+      "pause": 400
+    },
+    {
+      "text": "Stage :   active drawn while the channel pays; underNotice drawn noticeEnds after the payer's notice; settled after the payee's final draw. drawn is the cumulative amount the payee has taken and never decreases.",
+      "pause": 400
+    },
+    {
+      "text": "Spend certificate :   The payer's signature over (tag, spent). In the model it is evidence that already verified: the machine checks only that key and tag are this channel's. spent is cumulative; each certificate supersedes every lower one.",
+      "pause": 400
+    },
+    {
+      "text": "Credential :   Who may authorise a step. A key is satisfied by a signature in the transaction. A script is satisfied when its policy holds over the whole transaction, checked once.",
+      "pause": 400
+    },
+    {
+      "text": "Policy :   What satisfies a script payee: the one destination its proceeds must be funded into — a channel named by its full constants, whose payer is the script itself — the carveOut that may leave unaccounted, and the minSweep a non-zero draw must reach. A tag alone would let an impostor channel with the same tag collect, and would let one fund satisfy two policies. The consentKey is the script's voice in a mutual: the cold key whose signature is the script's consent.",
+      "pause": 400
+    }
+  ],
+  "the-steps": [
+    {
+      "text": "The steps.",
+      "pause": 500
+    },
+    {
+      "text": "The table lists the seven steps with who performs each, the stage before and after, and the guards: fund needs a positive amount; draw and settle need a binding certificate, the counter plus the amount within the certified figure, and enough balance; notice needs its end at least the notice period past the upper bound; reclaim needs the notice end at or before the lower bound; mutual needs nothing further.",
+      "pause": 400
+    },
+    {
+      "text": "lower and upper are the transaction's validity bounds. Every refusal has a name — wrongStage, notAuthorised, zeroAmount, certMismatch, beyondCertified, insufficientBalance, noticeTooShort, noticeNotElapsed, duplicateChannel, mutualNotSolo — and the simulator reports it. Each step's exact acceptance condition is an iff theorem in ChannelInversions.lean.",
+      "pause": 400
+    }
+  ],
+  "transactions": [
+    {
+      "text": "Transactions.",
+      "pause": 500
+    },
+    {
+      "text": "A transaction steps many channels at once, each at most once, and a mutual only as the sole channel step. Every step sees the same view: the keys that signed, every script mentioned by a stepped channel whose policy holds, and every mentioned script whose consent key signed (those may be party to a mutual). For a script s, the policy holds when",
+      "pause": 400
+    },
+    {
+      "text": "The policy holds when what is drawn from the script’s channels is at most what is funded into its destination plus the carve-out, and either nothing was drawn or the draw meets the minimum sweep.",
+      "pause": 400
+    },
+    {
+      "text": "where drawnFrom sums the draws and settles from channels whose payee is s, and fundedInto sums the funds into the policy's destination channel — the channel whose constants equal the policy's destination and whose payer is s. The balance that actually leaves s's channels equals drawnFrom on every accepted transaction (what leaves is what is counted).",
+      "pause": 400
+    }
+  ],
+  "what-is-not-modelled": [
+    {
+      "text": "What is not modelled.",
+      "pause": 500
+    },
+    {
+      "text": "Signature verification (a certificate is evidence), the currency (one abstract unit per channel; subbit's channels are mono-asset), the min-utxo floor on ada channels, transaction fees, the Defer/Main batching mechanics beyond the solo-mutual rule, policy provenance (that a policy was read from the payee's NFT-carried datum is the payee's scripts' business), and the unsecured tranche above the balance. Where withdrawn and reclaimed value goes is fixed by the validator, not the model: to the payer. The model is a restriction of subbit's validator: notice keeps the balance fixed where subbit allows an increase, amounts are natural numbers where subbit's arithmetic is signed, and a mutual is refused inside a batch where subbit requires a solo input.",
+      "pause": 400
+    }
+  ],
+  "_source": {
+    "file": "semantics.md",
+    "sha256": "2ab35c206930ad119b6534c9fab4e7435f409b0d0af5de8f349e95517febb99b"
+  }
+}

@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Lean + docs gate
+    runs-on: nixos
+    steps:
+      - uses: actions/checkout@v6
+      - name: Local CI (Lean build, presentation gate, docs build)
+        run: nix develop --quiet -c just ci

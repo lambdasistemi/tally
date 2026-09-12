@@ -1,67 +1,95 @@
 # Semantics
 
-Precise definitions for every term in the protocol. Each definition is self-contained.
+## Who wants this
 
-## Primitive concepts
+A reviewer who needs the exact shape of every value the validator sees, in the words the Lean uses, before reading any theorem. Every type below is a declaration in `lean/Tally/Channel.lean`; the names are the same.
 
-**Field element**
-:   An integer in the BLS12-381 scalar field.
+## The types
 
-**Commitment**
-:   `commit(v, r) = Poseidon(v, r)` — a binding, hiding hash of value `v` with randomness `r`. Given the commitment, no one can determine `v` without `r`; given `v` and `r`, anyone can verify it.
+```mermaid
+classDiagram
+    class Constants {
+        tag : Tag
+        certKey : Key
+        payer : Credential
+        payee : Credential
+        noticePeriod : Time
+    }
+    class Channel {
+        consts : Constants
+        stage : Stage
+        balance : Amount
+    }
+    class Stage {
+        active(drawn)
+        underNotice(drawn, noticeEnds)
+        settled
+    }
+    class SpendCert {
+        key : Key
+        tag : Tag
+        spent : Amount
+    }
+    class Credential {
+        key(k)
+        script(s)
+    }
+    class Policy {
+        destination : Constants
+        carveOut : Amount
+        minSweep : Amount
+        consentKey : Key
+    }
+    Channel --> Constants
+    Channel --> Stage
+    Constants --> Credential : payer, payee
+    SpendCert ..> Constants : binds by key and tag
+    Credential ..> Policy : a script is satisfied by its policy
+```
 
-**Creditor secret** (`user_secret`)
-:   A random field element chosen once by the creditor. Never leaves their device. The creditor's entire identity derives from this value.
+**Constants**
+:   Fixed for the life of a channel: the `tag` that binds certificates to it, the `certKey` certificates must verify against, the `payer` and `payee` credentials, and the `noticePeriod` — the least notice the payer must give.
 
-**Creditor ID** (`user_id`)
-:   `user_id = Poseidon(user_secret)` — the creditor's public pseudonym. Appears in certificates and in the channel datum. Cannot be reversed to recover the secret, and resolves to no address.
+**Channel**
+:   One utxo at the validator: its constants, its stage, and the `balance` locked there.
 
-## Actors
+**Stage**
+:   `active drawn` while the channel pays; `underNotice drawn noticeEnds` after the payer's notice; `settled` after the payee's final draw. `drawn` is the cumulative amount the payee has taken and never decreases.
 
-**Debtor**
-:   The party who locks collateral and signs cap certificates. Holds an EdDSA key pair (`debtor_pk`, `debtor_sk`) for certificates and a Cardano key for the refund path. Owes the creditor up to the latest cap; can take nothing before expiry.
+**Spend certificate**
+:   The payer's signature over `(tag, spent)`. In the model it is evidence that already verified: the machine checks only that `key` and `tag` are this channel's. `spent` is cumulative; each certificate supersedes every lower one.
 
-**Creditor**
-:   The anonymous party the channel pays. Holds `user_secret`, the running counter state `(S, r)`, and the stack of cap certificates. Redeems by ZK proof; chooses payout addresses freshly at each redemption.
+**Credential**
+:   Who may authorise a step. A `key` is satisfied by a signature in the transaction. A `script` is satisfied when its policy holds over the whole transaction, checked once.
 
-## Channel state
+**Policy**
+:   What satisfies a script payee: the one `destination` its proceeds must be funded into — a channel named by its full constants, whose payer is the script itself — the `carveOut` that may leave unaccounted, and the `minSweep` a non-zero draw must reach. A tag alone would let an impostor channel with the same tag collect, and would let one fund satisfy two policies. The `consentKey` is the script's voice in a mutual: the cold key whose signature is the script's consent.
 
-**Lock** (channel)
-:   A UTXO at the tally validator holding the collateral, created once by the debtor. Its datum pins `(user_id, debtor_pk, commit(S, r), expiry)`. The lock is a *state thread*: every redemption consumes it and recreates it with the remainder and an advanced commitment.
+## The steps
 
-**Counter** (`S`)
-:   Cumulative amount ever redeemed through this channel. Lives on-chain only as `commit(S, r)`; the opening `(S, r)` is known to the creditor alone. Monotone — no operation decreases it.
+| step | who | from | to | guards |
+|---|---|---|---|---|
+| `fund n` | payer | active | active, balance + n | n > 0 |
+| `draw n cert` | payee | active d | active (d + n), balance − n | cert binds; d + n ≤ spent; n ≤ balance |
+| `notice t` | payer | active d | underNotice d t | upper + noticePeriod ≤ t |
+| `settle n cert` | payee | underNotice d | settled, balance − n | cert binds; d + n ≤ spent; n ≤ balance |
+| `withdraw` | payer | settled | off the ledger | — |
+| `reclaim` | payer | underNotice _ t | off the ledger | t ≤ lower |
+| `mutual next` | both consent | any | `next`, anything | a key consents by signing, a script by its consent key; a policy holding is not consent; the only channel step of its transaction |
 
-**Expiry**
-:   A deadline in the lock datum. Before it, only the creditor can spend the lock (redemption). After it, only the debtor can (refund). The creditor's single calendar obligation.
+`lower` and `upper` are the transaction's validity bounds. Every refusal has a name — `wrongStage`, `notAuthorised`, `zeroAmount`, `certMismatch`, `beyondCertified`, `insufficientBalance`, `noticeTooShort`, `noticeNotElapsed`, `duplicateChannel`, `mutualNotSolo` — and the simulator reports it. Each step's exact acceptance condition is an `iff` theorem in `ChannelInversions.lean`.
 
-## Certificates
+## Transactions
 
-**Cap certificate**
-:   A signed statement: "creditor `user_id` may draw up to `cap`, cumulatively, from my channel." Formally `(user_id, cap, signature)` with `signature = EdDSA.sign(debtor_sk, Poseidon(user_id, cap))`. Lives on the creditor's device; never published on-chain. **A ceiling, not a claim**: all certificates for one `user_id` bound the same counter `S`.
+A transaction steps many channels at once, each at most once, and a mutual only as the sole channel step. Every step sees the same **view**: the keys that signed, every script mentioned by a stepped channel whose policy holds, and every mentioned script whose consent key signed (those may be party to a mutual). For a script `s`, the policy holds when
 
-**Pump**
-:   The act of signing a new certificate with a higher cap. Zero transactions, one signature. This is the micropayment: caps are monotone, so each pump irreversibly extends the creditor's headroom by `new_cap − old_cap`.
+```
+drawnFrom s tx ≤ fundedInto s (policy s) tx + carveOut
+and (drawnFrom s tx = 0 or minSweep ≤ drawnFrom s tx)
+```
 
-**Certificate value**
-:   What a rational creditor prices a certificate at: `min(cap, locked − redeemed)`. The covered part is escrowed and seizable; anything above is unsecured credit knowingly extended.
+where `drawnFrom` sums the draws and settles from channels whose payee is `s`, and `fundedInto` sums the funds into the policy's destination channel — the channel whose constants equal the policy's `destination` and whose payer is `s`. The balance that actually leaves `s`'s channels equals `drawnFrom` on every accepted transaction (*what leaves is what is counted*).
 
-## Operations
+## What is not modelled
 
-**Open**
-:   The debtor submits the lock transaction (collateral + datum with `commit(0, r₀)` and the creditor's `user_id`) and signs an initial cap=0 certificate fixing the relationship. The creditor verifies once: lock exists, value, datum names their `user_id`, expiry acceptable.
-
-**Redemption**
-:   The creditor spends the lock, proving in zero knowledge: knowledge of `user_secret` behind `user_id`; a valid cap signature; `S_new = S_old + d ≤ cap`; and correct opening/advance of the commitment `commit(S_old, r_old) → commit(S_new, r_new)`. The transaction pays `d` to a fresh address of the creditor's choice and recreates the lock with `value − d` and the new commitment. Terminal when the pot is exhausted — no continuation output required.
-
-**Refund**
-:   After expiry, the debtor spends the lock and reclaims the remainder. Validity-range check only; no proof.
-
-## What does not exist
-
-Deliberate absences, each load-bearing:
-
-- **No revocation.** Old certificates are dominated, not dangerous; the creditor keeps the highest and needs nothing else.
-- **No revert.** harvest's shop-master rollback power is dropped: in a channel the funder is the adversary, and a revert path would let the debtor undo settlements. Without it, counter monotonicity is airtight.
-- **No registration.** The creditor has no account, no address on file, no on-chain footprint until first redemption — and a pseudonymous one after.
-- **No watchtower.** The debtor has no unilateral pre-expiry move to watch for.
+Signature verification (a certificate is evidence), the currency (one abstract unit per channel; subbit's channels are mono-asset), the min-utxo floor on ada channels, transaction fees, the Defer/Main batching mechanics beyond the solo-mutual rule, policy provenance (that a policy was read from the payee's NFT-carried datum is the payee's scripts' business), and the unsecured tranche above the balance. Where withdrawn and reclaimed value goes is fixed by the validator, not the model: to the payer. The model is a restriction of subbit's validator: notice keeps the balance fixed where subbit allows an increase, amounts are natural numbers where subbit's arithmetic is signed, and a mutual is refused inside a batch where subbit requires a solo input.

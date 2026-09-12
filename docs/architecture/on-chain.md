@@ -1,60 +1,60 @@
 # On-chain
 
-One validator, one UTXO per channel, two spend paths. The design principle throughout: everything the validator cannot verify must be priced by the creditor off-chain; everything it can verify is enforced structurally.
+## Who wants this
 
-## The state thread
+An implementer who wants to know what the validator must check per step and how many channels one transaction may touch; an auditor comparing this description with subbit's Aiken. There is no on-chain code in this repository — this page describes what the Lean models and what subbit's validator does.
 
-In eUTxO the only way to touch locked value is to consume the UTXO holding it — so partial redemption is a *spend-and-replace*, not a withdrawal:
+## One validator, one utxo per channel
 
+```mermaid
+flowchart TB
+    subgraph tx["one transaction"]
+        direction LR
+        I1[(channel A · draw)] --> V{validator}
+        I2[(channel A2 · draw)] --> V
+        I3[(channel B · fund)] --> V
+        V --> O1[(A' · drawn + n)]
+        V --> O2[(A2' · drawn + m)]
+        V --> O3[(B' · balance + n + m)]
+    end
+    K[keys that signed] --> V
+    P[policy datum · reference input] -.-> V
 ```
-open tx:        debtor ──► [tally script: 100 ADA,
-                            datum {user_id, debtor_pk, commit(0,r₀), expiry}]
 
-redemption tx:  consumes [tally script: 100, commit(S_old)]
-                ├──► d ADA to a fresh creditor address
-                └──► [tally script: 100−d, datum {…, commit(S_new,r'), expiry}]
+Every channel is a utxo at the validator with an inline datum `(ownHash, constants, stage)` and the balance as its value. A continuing step consumes it and recreates it at the same address with the same constants; a terminal step consumes it and recreates nothing. The utxo lifecycle is the nonce: a used input no longer exists.
 
-refund tx:      consumes [tally script: remainder]  (after expiry)
-                └──► remainder to debtor
-```
+## Batching
 
-Two properties fall out of the pattern for free:
+A transaction may step many channels. In subbit's validator the lexicographically first channel input carries the redeemer that verifies **every** channel input in order, and the others carry a redeemer that merely asserts they are not the first. So verification runs once for the batch, not once per channel. The Lean's `txFn` models the batch as a list of steps under one shared view and refuses a list that names a tag twice.
 
-- **Replay protection.** Every spend consumes the state UTXO and mints a new one; the TxOutRef changes each round. A redemption proof binds the specific TxOutRef it consumes, so a used (or intercepted) proof is dead — the input it names no longer exists. No nonce machinery.
-- **Serialization.** Only one transaction can consume the current state UTXO, so the commitment chain `commit(S₀) → commit(S₁) → …` is linearized by the ledger itself. The counter cannot fork; double-spend prevention is structural, not tracked.
+## The datum
 
-The cost of a state thread is contention — one update per transaction, strictly sequenced. For a two-party channel this is irrelevant: only the creditor advances it, and the debtor touches it once at expiry. (This is exactly the problem harvest *does* have with its coalition-wide trie-root UTXO, and why it needs MPFS to serialize settlement requests. One lock per channel dissolves it.)
-
-## Datum
-
-| Field | Fixed at | Meaning |
+| field | fixed at | meaning |
 |---|---|---|
-| `user_id` | open | The only pseudonym that can ever redeem — dilution is impossible |
-| `debtor_pk` | open | EdDSA key cap certificates must verify against |
-| `commit(S, r)` | advances per redemption | Cumulative-redemption commitment; opaque without the creditor's `r` |
-| `expiry` | open | Boundary between the two spend paths |
+| `tag` | open | binds certificates to this channel |
+| `certKey` | open | the key certificates verify against |
+| `payer`, `payee` | open | credentials: a key hash, or a script hash |
+| `noticePeriod` | open | least notice the payer may give |
+| stage | per step | `active drawn` · `underNotice drawn noticeEnds` · `settled` |
 
-The lock's *value* needs no datum field — the UTXO carries it natively.
+Constants are checked preserved on every continuing output. The balance needs no field; the utxo carries it.
 
-## Spend path 1: redemption (before expiry)
+## Per-step checks
 
-The validator checks:
+| step | validator checks | required credential |
+|---|---|---|
+| fund | stage active and unchanged; value strictly up | payer |
+| draw | stage active; certificate verifies over `(tag, spent)`; `drawn + n ≤ spent`; value down by exactly `n`; continuing output has only the channel's asset | payee |
+| notice | stage active → underNotice with the same counter; value not down; `noticeEnds ≥ upper + noticePeriod` | payer |
+| settle | stage underNotice → settled; certificate verifies; `n ≤ spent − drawn` | payee |
+| withdraw | stage settled | payer |
+| reclaim | stage underNotice; `noticeEnds ≤ lower` | payer |
+| mutual | both credentials; nothing else; exactly one channel input in the transaction | both |
 
-1. **Groth16 proof** valid against the verification key, with public inputs `(d, commit_S_old, commit_S_new, user_id, debtor_pk, pk_c)` — and `commit_S_old`, `user_id`, `debtor_pk` must equal the datum's values. The proof internally enforces the cap signature, the counter arithmetic, and the range check (see [Cryptography](cryptography.md)).
-2. **Ed25519 outer signature** (`VerifyEd25519Signature` builtin) by `pk_c` over `(TxOutRef ‖ payout_address ‖ d)`, with the named TxOutRef among this transaction's inputs — binding proof to transaction, amount, and destination.
-3. **Payout**: an output of `d` to the signed address.
-4. **Continuation**: an output at the own script address with value `locked − d` and datum updated only in the commitment field — *unless* `d` exhausts the pot, in which case no continuation is required and the channel terminates.
-5. **Validity range** entirely before `expiry`.
+## Credentials
 
-## Spend path 2: refund (after expiry)
+Today subbit holds `payer` and `payee` as verification key hashes checked in the transaction's required signers. The one change this design proposes is to hold them as credentials, so a script hash may sit in either. A key credential is checked as before. A script credential is checked by requiring the script to run once for the whole transaction — the withdraw-zero pattern — with the policy read from a reference input that carries the payee's NFT. The validator never learns what a policy is; the policy script does.
 
-1. Transaction signed by the debtor's Cardano key.
-2. Validity range entirely after `expiry`.
+## The ada floor
 
-No proof, no constraints on outputs — the remainder is the debtor's.
-
-## What the validator deliberately does not check
-
-- **Cap versus collateral.** Enforcing `cap ≤ locked` is impossible (caps are off-chain) and unnecessary (the creditor prices the excess). The validator's job ends at making the covered part seizable.
-- **Anything about certificates it never sees.** Pumps are invisible to the chain by design; only their *ceiling effect* surfaces, inside the proof, at redemption.
-- **No third path.** In particular, no debtor-side revert (see [Security](../protocol/security.md)) and no governance/upgrade hook — a channel's rules are fixed at open, which is what makes the creditor's one-time verification sufficient.
+On an ada channel the continuing output must hold ada only and still meet min-utxo, so a draw can never empty an ada channel while active — the last few ada stay until withdraw or reclaim. On a native-asset channel the asset can be drawn to zero and the min-ada rides alongside untouched. The Lean does not model the floor.

@@ -1,0 +1,233 @@
+{
+  "story": 3,
+  "title": "An abandoned notice",
+  "goal": "Alice gives notice and Bob never settles. When the notice has ended, Alice reclaims everything. Silence forfeits.",
+  "params": {
+    "noticePeriod": 10
+  },
+  "seed": {
+    "now": 95,
+    "channels": [
+      {
+        "consts": {
+          "tag": 1,
+          "certKey": 1,
+          "payer": {
+            "key": {
+              "k": 1
+            }
+          },
+          "payee": {
+            "key": {
+              "k": 2
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 70
+          }
+        },
+        "balance": 30
+      }
+    ],
+    "policies": [],
+    "certs": [
+      {
+        "key": 1,
+        "tag": 1,
+        "spent": 90
+      }
+    ]
+  },
+  "steps": [
+    {
+      "who": "time",
+      "say": "Slot 100.",
+      "slot": 100
+    },
+    {
+      "who": "alice",
+      "say": "Alice gives notice at upper bound 100, ending 110.",
+      "tx": {
+        "steps": [
+          [
+            1,
+            {
+              "notice": {
+                "noticeEnds": 110
+              }
+            }
+          ]
+        ],
+        "keySigners": [
+          1
+        ],
+        "lower": 100,
+        "upper": 100
+      },
+      "expect": {
+        "ok": true,
+        "post": {
+          "1": {
+            "balance": 30,
+            "stage": {
+              "underNotice": {
+                "drawn": 70,
+                "noticeEnds": 110
+              }
+            }
+          }
+        },
+        "exhibits": [
+          "constants_preserved",
+          "drawn_monotone",
+          "hasTag_iff",
+          "consents_key",
+          "not_mutual_of_isMutual_false",
+          "nodupTags_cons",
+          "notice_ok_iff",
+          "notice_respects_period",
+          "payer_steps_require_payer",
+          "stepAll_of_txFn",
+          "stepAll_ok_of_mem",
+          "txFn_ok_iff"
+        ]
+      }
+    },
+    {
+      "who": "time",
+      "say": "Bob never settles. Slot 110.",
+      "slot": 110
+    },
+    {
+      "who": "alice",
+      "say": "At lower bound 110 the notice has ended: Alice reclaims the 30; the channel leaves the ledger.",
+      "tx": {
+        "steps": [
+          [
+            1,
+            "reclaim"
+          ]
+        ],
+        "keySigners": [
+          1
+        ],
+        "lower": 110,
+        "upper": 110
+      },
+      "expect": {
+        "ok": true,
+        "gone": [
+          1
+        ],
+        "exhibits": [
+          "hasTag_iff",
+          "consents_key",
+          "not_mutual_of_isMutual_false",
+          "nodupTags_cons",
+          "payer_steps_require_payer",
+          "reclaim_not_early",
+          "reclaim_ok_iff",
+          "stepAll_of_txFn",
+          "stepAll_ok_of_mem",
+          "txFn_ok_iff"
+        ]
+      }
+    }
+  ],
+  "forks": [
+    {
+      "id": "early",
+      "at": 1,
+      "title": "One slot early",
+      "steps": [
+        {
+          "who": "time",
+          "say": "Slot 109.",
+          "slot": 109
+        },
+        {
+          "who": "alice",
+          "say": "Lower bound 109 is before the notice ends at 110.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                "reclaim"
+              ]
+            ],
+            "keySigners": [
+              1
+            ],
+            "lower": 109,
+            "upper": 109
+          },
+          "expect": {
+            "ok": false,
+            "reason": "noticeNotElapsed",
+            "exhibits": [
+              "hasTag_iff",
+              "consents_key",
+              "not_mutual_of_isMutual_false",
+              "nodupTags_cons",
+              "reclaim_ok_iff",
+              "txFn_ok_iff"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "payee-reclaims",
+      "at": 2,
+      "title": "Bob tries to reclaim",
+      "steps": [
+        {
+          "who": "bob",
+          "say": "Reclaim is the payer’s step; Bob’s signature is not Alice’s.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                "reclaim"
+              ]
+            ],
+            "keySigners": [
+              2
+            ],
+            "lower": 110,
+            "upper": 110
+          },
+          "expect": {
+            "ok": false,
+            "reason": "notAuthorised",
+            "exhibits": [
+              "hasTag_iff",
+              "consents_key",
+              "not_mutual_of_isMutual_false",
+              "nodupTags_cons",
+              "reclaim_ok_iff",
+              "txFn_ok_iff"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "atoms": [
+    "3.channel-at-30-70",
+    "3.reclaim-under-notice",
+    "3.reclaim-notice-ended",
+    "3.reclaim-theorem",
+    "3.requires-payer",
+    "3.payer-theorem",
+    "3.notice-100-110",
+    "3.reclaims-30",
+    "3.reclaim-109",
+    "3.bob-reclaims",
+    "3.silence-forfeits",
+    "3.keeps-nothing"
+  ]
+}

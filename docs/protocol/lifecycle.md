@@ -1,86 +1,73 @@
 # Lifecycle
 
-A complete walkthrough from channel open to refund. Two on-chain transactions bound the whole relationship (open, final close/refund); everything between is one signature per pump and one transaction per partial redemption — however many micro-payments each of those represents.
+## Who wants this
 
-## Phase 1: Open
+A payer who wants to know how many transactions a relationship costs (two, plus one per draw the payee makes); a payee who wants to know how often to look at the chain (once per notice period). Every arrow below is a step of `stepFn`; the stories page plays each one.
 
-The creditor communicates `user_id` (a pseudonym — nothing else). The debtor locks collateral and fixes the channel to that pseudonym.
-
-```mermaid
-sequenceDiagram
-    participant C as Creditor
-    participant D as Debtor
-    participant L1 as On-Chain
-    C->>D: user_id
-    D->>L1: lock tx: [script UTXO: 100 ADA,<br/>datum {user_id, debtor_pk, commit(0,r₀), expiry}]
-    D->>C: cap certificate (cap = 0)
-    C->>L1: verify once: value, datum user_id, expiry
-    Note over C: channel open — no further chain reads needed
-```
-
-The cap=0 certificate is worthless by itself; it establishes the certificate chain. The creditor's single verification here is the last time they must read the chain: after it, the pot can only shrink by their own redemptions.
-
-## Phase 2: Pumping
-
-Each payment is a new certificate with a higher cap. No transactions, no fees, no latency.
-
-```mermaid
-sequenceDiagram
-    participant D as Debtor
-    participant C as Creditor
-    D->>C: cert (cap = 0.1)
-    Note over C: +0.1 headroom
-    D->>C: cert (cap = 0.3)
-    Note over C: +0.2 headroom
-    D->>C: cert (cap = 0.7)
-    Note over C: +0.4 headroom<br/>keeps only the highest
-```
-
-The creditor discards dominated certificates freely — losing one forfeits nothing while a higher cap is held. Caps may exceed the lock; the creditor prices each certificate at `min(cap, locked − redeemed)` and treats the excess as unsecured credit.
-
-## Phase 3: Partial redemption
-
-The creditor decides amount and timing unilaterally. Say the highest cap is 0.7 and they draw 0.4:
-
-```mermaid
-sequenceDiagram
-    participant C as Creditor
-    participant L1 as On-Chain
-    C->>C: ZK proof: knows user_secret,<br/>cap sig valid, 0 + 0.4 ≤ 0.7,<br/>commit(0,r₀) → commit(0.4,r₁)
-    C->>L1: redemption tx consumes lock
-    Note over L1: validator checks:<br/>1. proof valid against datum commit<br/>2. payout d = 0.4 to creditor's fresh address<br/>3. continuation: [script UTXO: 99.6,<br/>datum {…, commit(0.4,r₁), expiry}]<br/>4. before expiry
-    L1->>C: 0.4 ADA to fresh address
-```
-
-The channel remains open: the debtor keeps pumping against the same lock, the creditor redeems again later. Every redemption consumes the state UTXO, so the TxOutRef changes each round — a used proof is dead because the input it names no longer exists. The ledger itself serializes the commitment chain; the counter cannot fork.
-
-## Phase 4: Continued relationship
-
-```mermaid
-graph LR
-    O[open: lock 100] --> P1[pump ×20<br/>cap 0 → 0.7]
-    P1 --> R1[redeem 0.4]
-    R1 --> P2[pump ×50<br/>cap 0.7 → 2.1]
-    P2 --> R2[redeem 1.5]
-    R2 --> P3[pump …]
-```
-
-Seventy micropayments, two on-chain transactions so far. Observers see the redemption amounts and the pseudonym — never the caps, never the pump granularity, never an address linkable across channels.
-
-## Phase 5: Close
-
-Two terminal paths, mutually exclusive by time:
-
-**Exhaustion (creditor).** A redemption that empties the pot needs no continuation output; the channel ends.
-
-**Refund (debtor).** After expiry, the debtor spends the lock and reclaims the remainder — validity-range check, no proof. The creditor's one obligation across the whole lifecycle is to redeem what they are owed before this deadline.
+## The state machine
 
 ```mermaid
 stateDiagram-v2
-    [*] --> open: lock tx
-    open --> open: pump (off-chain) / partial redemption
-    open --> closed: exhausting redemption
-    open --> refunded: refund tx (after expiry)
-    closed --> [*]
-    refunded --> [*]
+    [*] --> active: open — payer funds
+    active --> active: fund (payer) · draw (payee)
+    active --> underNotice: notice (payer)
+    underNotice --> settled: settle (payee)
+    underNotice --> [*]: reclaim (payer, after noticeEnds)
+    settled --> [*]: withdraw (payer)
+    active --> [*]: mutual (both)
+    underNotice --> [*]: mutual (both)
 ```
+
+Opening is not a step of the validator: the payer creates the utxo with the constants, and the payee verifies it once — value, tag, credentials, notice period — before serving. Everything after that is a step.
+
+## Paying: certify off-chain, draw on-chain
+
+```mermaid
+sequenceDiagram
+    participant A as Alice · payer
+    participant L1 as channel
+    participant B as Bob · payee
+    A->>L1: open — fund 100, tag, certKey, payer, payee, noticePeriod
+    B->>L1: verify once
+    loop per request
+        A-->>B: spend certificate (tag, spent)
+    end
+    B->>L1: draw 40 with the highest certificate
+    Note over L1: drawn 40 · balance 60
+    B->>L1: draw 30 later
+    Note over L1: drawn 70 · balance 30
+```
+
+Certificates cost nothing and supersede each other; the payee keeps the highest. A draw records exactly what left — the counter advances by the drawn amount and the balance drops by the same — and cannot pass the certified figure.
+
+## Leaving: notice, then settle or reclaim
+
+```mermaid
+sequenceDiagram
+    participant A as Alice · payer
+    participant L1 as channel
+    participant B as Bob · payee
+    A->>L1: notice, ending at t ≥ upper + noticePeriod
+    Note over L1: underNotice
+    alt the payee settles in time
+        B->>L1: settle — the final draw
+        Note over L1: settled
+        A->>L1: withdraw the remainder
+    else the payee is silent past t
+        A->>L1: reclaim everything, once lower ≥ t
+    end
+```
+
+The notice period is the payee's whole vigilance budget: a payee who looks at the chain at least once per period never loses a claim. A payee who ignores a notice forfeits the uncollected part.
+
+## Topping up
+
+A `fund` adds to the balance and touches nothing else. There is no expiry to extend and no cap to lift: the channel is perpetual until the payer gives notice.
+
+## Mutual
+
+Both credentials satisfied, the channel becomes whatever the transaction says, with no further check — re-pointed, split, ended at once. Every guard above constrains unilateral moves only.
+
+## What this replaces
+
+The earlier tally design closed a channel at a fixed `expiry` set at open, so the creditor carried a calendar obligation and the debtor could never extend. The notice-based lifecycle verified against subbit's validator on 2026-09-12 replaces it: the payer leaves by notice, the payee needs only periodic attention, and funding is perpetual. See the [decisions register](../design/decisions.md).

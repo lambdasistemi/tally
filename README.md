@@ -1,39 +1,42 @@
 # tally
 
 > [!WARNING]
-> ## ⚠️ This is an experiment — and functionally a subbit clone
->
-> tally is a **design study**, not a product, and it will **probably remain
-> documentation only**. There is no implementation, no audit, and no security
-> guarantee of any kind. The specification is known to be **not
-> implementation-ready**: an adversarial design review has identified open
-> blockers (channel binding, refund authority, min-UTxO dust, trusted-setup
-> governance, and more — see the
-> [issues](https://github.com/lambdasistemi/tally/issues)).
->
-> **Do not use any part of this design to move real funds.**
+> **A design study, not a product.** There is no on-chain code, no audit of the
+> statements, and no security guarantee of any kind. Do not use any part of this
+> design to move real funds.
 
-## Prior art: subbit.xyz
+A pre-funded settlement account between a **payer** and a **payee** on Cardano:
+the payer funds it once, certifies spend off-chain for free, and the payee draws
+against the balance whenever it likes. The design is stated in Lean 4, twenty
+guarantees are proved theorems, and the simulator on the site is built from that
+Lean alone.
 
-In terms of functionality, tally is a **clone of [subbit.xyz](https://subbit.xyz/)**
+Documentation, stories, the Lean design and the simulator:
+https://lambdasistemi.github.io/tally/
+
+## Prior art
+
+Functionally this is a clone of [subbit.xyz](https://subbit.xyz/)
 ([kompact-io/subbit-xyz](https://github.com/kompact-io/subbit-xyz)) —
-independently re-derived, then verified against their published ADRs and
-validator source. The core is the same design: a unidirectional two-party
-channel where the payer locks funds on-chain, hands the payee monotonically
-increasing signed IOUs off-chain for free, and the payee partially settles
-on-chain against a cumulative counter kept in the channel datum. Subbit had it
-first, has working Aiken code, supports per-channel currencies (including
-stablecoins), and batches many channel settlements into one transaction. Kudos
-to them — if you want to *use* this design, use subbit.
+re-derived, then verified against their ADRs and validator source. Subbit had
+it first and has working Aiken; if you want to *use* the design, use subbit.
+What this study adds: a Lean model with proofs, a vocabulary (spend certificate,
+not IOU), the payee as a credential so a script policy can collect while the
+payee's key stays cold, and the private-caps variant.
 
-What tally adds is study material on top of that shape, not a competing
-implementation: an optional Groth16 variant hiding the credit ceiling at
-redemption, an explicit treatment of caps *above* collateral as a priced
-unsecured credit tranche, and an adversarial design review of the whole
-construction.
+## Layout
 
----
+```
+lean/Tally/Channel.lean       the machine
+lean/Tally/ChannelGoals.lean  the theorems (all proved)
+lean/CHANNEL-MUTANTS.md       one mutant per guard
+docs/                         the site: stories, protocol, design, registers
+simulator/                    the simulator built from the Lean, and its gates
+```
 
-Private credit channels for Cardano — collateralized promissory notes as unidirectional payment channels, with ZK-anonymous creditors.
+## Build
 
-Design documentation: https://lambdasistemi.github.io/tally/
+```sh
+nix develop -c just ci        # lake build, presentation gate, mkdocs --strict
+nix develop -c just serve-docs
+```

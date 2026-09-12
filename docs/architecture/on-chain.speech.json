@@ -1,0 +1,84 @@
+{
+  "who-wants-this": [
+    {
+      "text": "Who wants this.",
+      "pause": 500
+    },
+    {
+      "text": "An implementer who wants to know what the validator must check per step and how many channels one transaction may touch; an auditor comparing this description with subbit's Aiken. There is no on-chain code in this repository — this page describes what the Lean models and what subbit's validator does.",
+      "pause": 400
+    }
+  ],
+  "one-validator-one-utxo-per-channel": [
+    {
+      "text": "One validator, one utxo per channel.",
+      "pause": 500
+    },
+    {
+      "text": "One transaction: three channel inputs — two draws and a fund — enter the validator, which produces three continuing outputs with the counters advanced and the balance funded. The signing keys, and by reference input the policy datum, are what the validator consults.",
+      "pause": 400
+    },
+    {
+      "text": "Every channel is a utxo at the validator with an inline datum (ownHash, constants, stage) and the balance as its value. A continuing step consumes it and recreates it at the same address with the same constants; a terminal step consumes it and recreates nothing. The utxo lifecycle is the nonce: a used input no longer exists.",
+      "pause": 400
+    }
+  ],
+  "batching": [
+    {
+      "text": "Batching.",
+      "pause": 500
+    },
+    {
+      "text": "A transaction may step many channels. In subbit's validator the lexicographically first channel input carries the redeemer that verifies every channel input in order, and the others carry a redeemer that merely asserts they are not the first. So verification runs once for the batch, not once per channel. The Lean's txFn models the batch as a list of steps under one shared view and refuses a list that names a tag twice.",
+      "pause": 400
+    }
+  ],
+  "the-datum": [
+    {
+      "text": "The datum.",
+      "pause": 500
+    },
+    {
+      "text": "The datum table: tag, certificate key, payer and payee credentials, and notice period are fixed at open; the stage changes per step.",
+      "pause": 400
+    },
+    {
+      "text": "Constants are checked preserved on every continuing output. The balance needs no field; the utxo carries it.",
+      "pause": 400
+    }
+  ],
+  "per-step-checks": [
+    {
+      "text": "Per-step checks.",
+      "pause": 500
+    },
+    {
+      "text": "The table lists what the validator checks for each of the seven steps and which credential each requires: the payee for draw and settle, the payer for fund, notice, withdraw and reclaim, both for mutual.",
+      "pause": 400
+    }
+  ],
+  "credentials": [
+    {
+      "text": "Credentials.",
+      "pause": 500
+    },
+    {
+      "text": "Today subbit holds payer and payee as verification key hashes checked in the transaction's required signers. The one change this design proposes is to hold them as credentials, so a script hash may sit in either. A key credential is checked as before. A script credential is checked by requiring the script to run once for the whole transaction — the withdraw-zero pattern — with the policy read from a reference input that carries the payee's NFT. The validator never learns what a policy is; the policy script does.",
+      "pause": 400
+    }
+  ],
+  "the-ada-floor": [
+    {
+      "text": "The ada floor.",
+      "pause": 500
+    },
+    {
+      "text": "On an ada channel the continuing output must hold ada only and still meet min-utxo, so a draw can never empty an ada channel while active — the last few ada stay until withdraw or reclaim. On a native-asset channel the asset can be drawn to zero and the min-ada rides alongside untouched. The Lean does not model the floor.",
+      "pause": 400
+    }
+  ],
+  "_source": {
+    "file": "on-chain.md",
+    "sha256": "07f585df64da1abc43c337f5eb33eac86abd7f083f0f2415a7a056190d31561b"
+  }
+}

@@ -1,0 +1,416 @@
+{
+  "story": 5,
+  "title": "The key-signed sweep",
+  "goal": "Bob collects from two payers and pre-funds his supplier in one transaction, signed once. This works on today’s validator: concentration is a batch, not a feature.",
+  "params": {
+    "noticePeriod": 10
+  },
+  "seed": {
+    "now": 30,
+    "channels": [
+      {
+        "consts": {
+          "tag": 1,
+          "certKey": 1,
+          "payer": {
+            "key": {
+              "k": 1
+            }
+          },
+          "payee": {
+            "key": {
+              "k": 2
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 0
+          }
+        },
+        "balance": 100
+      },
+      {
+        "consts": {
+          "tag": 4,
+          "certKey": 7,
+          "payer": {
+            "key": {
+              "k": 7
+            }
+          },
+          "payee": {
+            "key": {
+              "k": 2
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 0
+          }
+        },
+        "balance": 50
+      },
+      {
+        "consts": {
+          "tag": 2,
+          "certKey": 2,
+          "payer": {
+            "key": {
+              "k": 2
+            }
+          },
+          "payee": {
+            "key": {
+              "k": 3
+            }
+          },
+          "noticePeriod": 10
+        },
+        "stage": {
+          "active": {
+            "drawn": 0
+          }
+        },
+        "balance": 50
+      }
+    ],
+    "policies": [],
+    "certs": [
+      {
+        "key": 1,
+        "tag": 1,
+        "spent": 40
+      },
+      {
+        "key": 7,
+        "tag": 4,
+        "spent": 25
+      }
+    ]
+  },
+  "steps": [
+    {
+      "who": "bob",
+      "say": "One transaction, Bob’s one signature: draw 40 from Alice’s channel, 25 from the second payer’s, fund 65 into the channel to Carol. Bob’s wallet never holds it.",
+      "tx": {
+        "steps": [
+          [
+            1,
+            {
+              "draw": {
+                "n": 40,
+                "cert": {
+                  "key": 1,
+                  "tag": 1,
+                  "spent": 40
+                }
+              }
+            }
+          ],
+          [
+            4,
+            {
+              "draw": {
+                "n": 25,
+                "cert": {
+                  "key": 7,
+                  "tag": 4,
+                  "spent": 25
+                }
+              }
+            }
+          ],
+          [
+            2,
+            {
+              "fund": {
+                "n": 65
+              }
+            }
+          ]
+        ],
+        "keySigners": [
+          2
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "post": {
+          "1": {
+            "balance": 60,
+            "stage": {
+              "active": {
+                "drawn": 40
+              }
+            }
+          },
+          "2": {
+            "balance": 115,
+            "stage": {
+              "active": {
+                "drawn": 0
+              }
+            }
+          },
+          "4": {
+            "balance": 25,
+            "stage": {
+              "active": {
+                "drawn": 25
+              }
+            }
+          }
+        },
+        "exhibits": [
+          "constants_preserved",
+          "draw_bounded_by_cert",
+          "draw_no_premium",
+          "draw_ok_iff",
+          "draw_requires_payee",
+          "drawn_monotone",
+          "fund_ok_iff",
+          "fund_only_funds",
+          "hasTag_iff",
+          "consents_key",
+          "not_mutual_of_isMutual_false",
+          "key_payee_needs_key",
+          "no_serial_hop",
+          "nodupTags_cons",
+          "nodupTags_ne",
+          "payer_steps_require_payer",
+          "stepAll_of_txFn",
+          "stepAll_ok_of_mem",
+          "txFn_ok_iff"
+        ]
+      }
+    }
+  ],
+  "forks": [
+    {
+      "id": "two-channel",
+      "at": -1,
+      "title": "The two-channel sweep the theorem states",
+      "steps": [
+        {
+          "who": "bob",
+          "say": "Draw 40 from Alice’s channel and fund the same 40 into Carol’s — exactly the shape `sweep_with_key` is proved for.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 40,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 40
+                    }
+                  }
+                }
+              ],
+              [
+                2,
+                {
+                  "fund": {
+                    "n": 40
+                  }
+                }
+              ]
+            ],
+            "keySigners": [
+              2
+            ]
+          },
+          "expect": {
+            "ok": true,
+            "post": {
+              "1": {
+                "balance": 60,
+                "stage": {
+                  "active": {
+                    "drawn": 40
+                  }
+                }
+              },
+              "2": {
+                "balance": 90,
+                "stage": {
+                  "active": {
+                    "drawn": 0
+                  }
+                }
+              }
+            },
+            "exhibits": [
+              "constants_preserved",
+              "draw_bounded_by_cert",
+              "draw_no_premium",
+              "draw_ok_iff",
+              "draw_requires_payee",
+              "drawn_monotone",
+              "fund_ok_iff",
+              "fund_only_funds",
+              "hasTag_iff",
+              "consents_key",
+              "not_mutual_of_isMutual_false",
+              "key_payee_needs_key",
+              "no_serial_hop",
+              "nodupTags_cons",
+              "nodupTags_ne",
+              "payer_steps_require_payer",
+              "stepAll_of_txFn",
+              "stepAll_ok_of_mem",
+              "sweep_accepted",
+              "sweep_with_key",
+              "txFn_ok_iff"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "duplicate",
+      "at": -1,
+      "title": "The same channel listed twice",
+      "steps": [
+        {
+          "who": "bob",
+          "say": "Alice’s channel appears twice in one transaction: a channel has one UTxO at tip, so one step per transaction.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 20,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 40
+                    }
+                  }
+                }
+              ],
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 20,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 40
+                    }
+                  }
+                }
+              ],
+              [
+                2,
+                {
+                  "fund": {
+                    "n": 40
+                  }
+                }
+              ]
+            ],
+            "keySigners": [
+              2
+            ]
+          },
+          "expect": {
+            "ok": false,
+            "reason": "duplicateChannel",
+            "exhibits": [
+              "hasTag_iff",
+              "nodupTags_cons",
+              "txFn_ok_iff"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "no-key",
+      "at": -1,
+      "title": "Without Bob’s key",
+      "steps": [
+        {
+          "who": "kay",
+          "say": "Kay submits the same batch with no key signature: a key payee needs its key; no policy stands in.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 40,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 40
+                    }
+                  }
+                }
+              ],
+              [
+                4,
+                {
+                  "draw": {
+                    "n": 25,
+                    "cert": {
+                      "key": 7,
+                      "tag": 4,
+                      "spent": 25
+                    }
+                  }
+                }
+              ],
+              [
+                2,
+                {
+                  "fund": {
+                    "n": 65
+                  }
+                }
+              ]
+            ],
+            "keySigners": []
+          },
+          "expect": {
+            "ok": false,
+            "reason": "notAuthorised",
+            "exhibits": [
+              "draw_ok_iff",
+              "hasTag_iff",
+              "consents_key",
+              "not_mutual_of_isMutual_false",
+              "nodupTags_cons",
+              "nodupTags_ne",
+              "txFn_ok_iff"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "atoms": [
+    "5.two-receivables",
+    "5.one-payable",
+    "5.bob-key-all",
+    "5.one-view",
+    "5.sweep-with-key",
+    "5.no-twice",
+    "5.draw-40-25",
+    "5.fund-65",
+    "5.wallet-never-holds",
+    "5.duplicate",
+    "5.no-key",
+    "5.key-theorem",
+    "5.concentration"
+  ]
+}
