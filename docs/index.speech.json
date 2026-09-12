@@ -1,0 +1,60 @@
+{
+  "who-this-is-for-and-the-stories": [
+    {
+      "text": "Who this is for, and the stories.",
+      "pause": 500
+    },
+    {
+      "text": "Five readers, each with a first page: a payer who pays per request, a payee running many channels, an operator in the middle of a supply chain, a keeper who works for a fee, and a reviewer of the design.",
+      "pause": 400
+    }
+  ],
+  "the-instrument-in-one-picture": [
+    {
+      "text": "The instrument in one picture.",
+      "pause": 500
+    },
+    {
+      "text": "The picture: Alice, the payer, funds the channel on chain, rarely. She sends Bob, the payee, spend certificates off chain, one per request. Bob draws from the channel up to the certified figure. The channel returns to Alice through notice, settle, and withdraw or reclaim.",
+      "pause": 400
+    },
+    {
+      "text": "The channel keeps two numbers: the balance locked at the script and the cumulative drawn. The payer's signed cumulative figure — the spend certificate — is the ceiling the payee may draw up to. Nothing is owed in the credit sense: the money is already there, and drawn ≤ spent is a theorem.",
+      "pause": 400
+    }
+  ],
+  "reading-map": [
+    {
+      "text": "Reading map.",
+      "pause": 500
+    },
+    {
+      "text": "The reading map lists ten pages: stories, vocabulary, semantics, lifecycle, security, on-chain, delegation, the Lean design, the simulator, and the private-caps variant, each with the question it answers.",
+      "pause": 400
+    }
+  ],
+  "prior-art": [
+    {
+      "text": "Prior art.",
+      "pause": 500
+    },
+    {
+      "text": "Functionally this is subbit.xyz — the unidirectional channel with a cumulative counter that kompact-io/subbit-xyz had first and has working Aiken for. The machine on this site was re-derived and then verified against their validator source on 2026-09-12; the one extension is the payee as a credential. Their vocabulary is mapped to this site's in the Lean module header.",
+      "pause": 400
+    }
+  ],
+  "status": [
+    {
+      "text": "Status.",
+      "pause": 500
+    },
+    {
+      "text": "A design study, Lean-governed. Twenty theorems are proved (lake build green, zero sorry, standard axioms only). No independent statement audit and no mutation campaign has run yet; the theorem register says so per row. There is no on-chain code and none is planned in this slice.",
+      "pause": 400
+    }
+  ],
+  "_source": {
+    "file": "index.md",
+    "sha256": "f3be892261983c21a6da22b4be736373066fde88e982d87b4deba0af1e26315a"
+  }
+}

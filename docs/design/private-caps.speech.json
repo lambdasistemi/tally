@@ -1,0 +1,62 @@
+{
+  "who-wants-this": [
+    {
+      "text": "Who wants this.",
+      "pause": 500
+    },
+    {
+      "text": "A payee who does not want the certified figure — the credit it has extended — visible to anyone who watches a draw land. In the base protocol a draw presents the spend certificate openly, so unredeemed headroom becomes public per channel. This variant hides it behind a Groth16 proof. It is a variant, not the base: the base protocol is the plain-signature machine the rest of this site describes.",
+      "pause": 400
+    }
+  ],
+  "the-shape": [
+    {
+      "text": "The shape.",
+      "pause": 500
+    },
+    {
+      "text": "The sequence: Bob proves in zero knowledge that a valid certificate exists, that drawn plus n is at most spent, and that the commitment opens and advances. He draws n with the proof instead of the certificate. The verifier checks the proof against the datum's commitment, and the certified figure never appears on chain.",
+      "pause": 400
+    },
+    {
+      "text": "What carries over from the harvest circuit unchanged: Groth16 on BLS12-381 verified with Plutus V3's pairing builtins; EdDSA-Poseidon certificates on Jubjub, verified inside the circuit because the certified figure is a private input; a Poseidon commitment chain commit(drawn, r) advanced per draw; and an outer Ed25519 binding of the proof to the transaction.",
+      "pause": 400
+    },
+    {
+      "text": "The public inputs: the draw, the commitment before and after, the tag and certificate key that must match the datum, and the outer key cross-checked against the transaction's Ed25519 binding.",
+      "pause": 400
+    },
+    {
+      "text": "The constraints: the certificate verifies against the certificate key over tag and spent; the counter arithmetic and the ceiling hold inside the circuit; the commitments open correctly.",
+      "pause": 400
+    }
+  ],
+  "what-it-costs": [
+    {
+      "text": "What it costs.",
+      "pause": 500
+    },
+    {
+      "text": "A trusted setup, a circuit toolchain, phone-side proving, about a quarter of a transaction's CPU budget for the verifier, and a commitment in the datum instead of a plain counter. Cumulative draws are still publicly computable from the sum of outflows, so the commitment hides the certified figure and nothing else.",
+      "pause": 400
+    }
+  ],
+  "decision": [
+    {
+      "text": "Decision.",
+      "pause": 500
+    },
+    {
+      "text": "The decision: plain signatures are the base, over the circuit as the base, because the payer's key already gives the ownership property and the only loss is cap secrecy at draw time; the circuit stays as an opt-in variant for payees who price their extended credit as sensitive.",
+      "pause": 400
+    },
+    {
+      "text": "The variant has no Lean model yet. Its counter arithmetic is the base machine's; what it would add is a different evidence record — a proof rather than a certificate — and that is a separate slice.",
+      "pause": 400
+    }
+  ],
+  "_source": {
+    "file": "private-caps.md",
+    "sha256": "d4960de129abbe28777c0eab74f0649cb31a8fea5ac37bc55badc94ed3d60fc9"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "who-wants-this": [
+    {
+      "text": "Who wants this.",
+      "pause": 500
+    },
+    {
+      "text": "A payer who wants to know how many transactions a relationship costs (two, plus one per draw the payee makes); a payee who wants to know how often to look at the chain (once per notice period). Every arrow below is a step of stepFn; the stories page plays each one.",
+      "pause": 400
+    }
+  ],
+  "the-state-machine": [
+    {
+      "text": "The state machine.",
+      "pause": 500
+    },
+    {
+      "text": "The state machine: opening funds a channel into the active stage. Fund and draw keep it active. Notice by the payer moves it under notice. Settle by the payee moves it to settled. Reclaim by the payer after the notice ends, or withdraw after settlement, take it off the ledger. Mutual consent ends it from any stage.",
+      "pause": 400
+    },
+    {
+      "text": "Opening is not a step of the validator: the payer creates the utxo with the constants, and the payee verifies it once — value, tag, credentials, notice period — before serving. Everything after that is a step.",
+      "pause": 400
+    }
+  ],
+  "paying-certify-off-chain-draw-on-chain": [
+    {
+      "text": "Paying: certify off-chain, draw on-chain.",
+      "pause": 500
+    },
+    {
+      "text": "The sequence: Alice opens with 100 and the constants; Bob verifies once. Per request, Alice sends a spend certificate. Bob draws 40 with the highest certificate, leaving 40 drawn and 60 balance; later he draws 30, leaving 70 drawn and 30 balance.",
+      "pause": 400
+    },
+    {
+      "text": "Certificates cost nothing and supersede each other; the payee keeps the highest. A draw records exactly what left — the counter advances by the drawn amount and the balance drops by the same — and cannot pass the certified figure.",
+      "pause": 400
+    }
+  ],
+  "leaving-notice-then-settle-or-reclaim": [
+    {
+      "text": "Leaving: notice, then settle or reclaim.",
+      "pause": 500
+    },
+    {
+      "text": "The sequence: Alice gives notice, ending no sooner than the notice period past the upper bound. If Bob settles in time, the channel is settled and Alice withdraws the remainder. If Bob is silent past the end, Alice reclaims everything once the lower bound has passed it.",
+      "pause": 400
+    },
+    {
+      "text": "The notice period is the payee's whole vigilance budget: a payee who looks at the chain at least once per period never loses a claim. A payee who ignores a notice forfeits the uncollected part.",
+      "pause": 400
+    }
+  ],
+  "topping-up": [
+    {
+      "text": "Topping up.",
+      "pause": 500
+    },
+    {
+      "text": "A fund adds to the balance and touches nothing else. There is no expiry to extend and no cap to lift: the channel is perpetual until the payer gives notice.",
+      "pause": 400
+    }
+  ],
+  "mutual": [
+    {
+      "text": "Mutual.",
+      "pause": 500
+    },
+    {
+      "text": "Both credentials satisfied, the channel becomes whatever the transaction says, with no further check — re-pointed, split, ended at once. Every guard above constrains unilateral moves only.",
+      "pause": 400
+    }
+  ],
+  "what-this-replaces": [
+    {
+      "text": "What this replaces.",
+      "pause": 500
+    },
+    {
+      "text": "The earlier tally design closed a channel at a fixed expiry set at open, so the creditor carried a calendar obligation and the debtor could never extend. The notice-based lifecycle verified against subbit's validator on 2026-09-12 replaces it: the payer leaves by notice, the payee needs only periodic attention, and funding is perpetual. See the decisions register.",
+      "pause": 400
+    }
+  ],
+  "_source": {
+    "file": "lifecycle.md",
+    "sha256": "fbde5ae9c72c03103e1c8c14ca4b95707d82c95487feb9cf43b57f609399163d"
+  }
+}

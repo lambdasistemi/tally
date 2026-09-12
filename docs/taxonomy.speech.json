@@ -1,0 +1,76 @@
+{
+  "who-wants-this": [
+    {
+      "text": "Who wants this.",
+      "pause": 500
+    },
+    {
+      "text": "A payer who pays per request and does not want to hold a lawyer's vocabulary in their head; a payee who runs thousands of these and needs the words in their dashboard to be the words in the proof; a reviewer who needs to know that \"notice\" on the security page is notice in stepFn.",
+      "pause": 400
+    }
+  ],
+  "the-words": [
+    {
+      "text": "The words.",
+      "pause": 500
+    },
+    {
+      "text": "The table gives one word per thing, its Lean name, its meaning, and subbit's word for it: payer and payee, balance and drawn, the spend certificate and its spent figure, the tag, and the seven steps — fund, draw, notice, settle, withdraw, reclaim, mutual — plus credential, policy and sweep.",
+      "pause": 400
+    }
+  ],
+  "what-it-is": [
+    {
+      "text": "What it is.",
+      "pause": 500
+    },
+    {
+      "text": "The picture splits the certified figure at the balance: the part covered by the balance is a spend certificate — prefunded, seizable, no credit risk; the part above the balance is an IOU — unsecured, default possible.",
+      "pause": 400
+    },
+    {
+      "text": "A pre-funded settlement account: participants place funds in advance and obligations settle against that balance. The payee draws down; the payer gives notice; the remainder returns. Nobody holds the money on anyone's behalf, so it is not escrow; nothing can be forfeited as a penalty, so it is not collateral in the bond sense.",
+      "pause": 400
+    },
+    {
+      "text": "The certificate is the load-bearing word. It is not an IOU — an IOU acknowledges unsecured debt, and the whole point here is that no one has funds at risk. It is the payer's declaration about their own already-committed money: this much has been spent. The counter on chain records this much has been drawn, and the validator enforces drawn ≤ spent. Two numbers, one inequality, and the uncollected difference is the payee's earnings.",
+      "pause": 400
+    },
+    {
+      "text": "The one place the word IOU is right is the tranche above the balance: a payer may certify more than is locked, and the payee who serves against that excess is extending unsecured credit. That tranche is what makes this study different from a plain channel, and it deserves its own word rather than borrowing the certificate's.",
+      "pause": 400
+    }
+  ],
+  "what-it-is-not": [
+    {
+      "text": "What it is not.",
+      "pause": 500
+    },
+    {
+      "text": "Not a classic payment channel. A Spilman-style close re-divides money already fully locked and is terminal. Here partial draws keep the relationship open, and the certified figure may exceed the balance.",
+      "pause": 400
+    },
+    {
+      "text": "Not a bond. A bond commits to future payments at issuance and is negotiable. A certificate is voluntary, issued as the payer chooses, and non-negotiable by construction — it is a reading of one channel, bound by key and tag, that cannot be split, summed or presented elsewhere.",
+      "pause": 400
+    },
+    {
+      "text": "Not a routed network. Value advances one channel per transaction and is never in flight, so there are no conditional payments and nothing to route. Multi-hop settlement is a pipeline of sweeps, each safe on its own.",
+      "pause": 400
+    }
+  ],
+  "financial-register-for-prose": [
+    {
+      "text": "Financial register, for prose.",
+      "pause": 500
+    },
+    {
+      "text": "When a page needs a sentence rather than an identifier: the payee draws down against a pre-funded balance; the payer's exit is a notice period; a payee's collection is a sweep; many receivables into one payable is a concentration; the payer discharging an obligation by funding the payee's own supplier is a payment on behalf.",
+      "pause": 400
+    }
+  ],
+  "_source": {
+    "file": "taxonomy.md",
+    "sha256": "5dd2ab977e7ea694fdc7cfd041cc3480d5e1f82371913166d64041ce37c9db08"
+  }
+}

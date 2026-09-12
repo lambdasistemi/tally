@@ -1,0 +1,104 @@
+{
+  "who-wants-this": [
+    {
+      "text": "Who wants this.",
+      "pause": 500
+    },
+    {
+      "text": "A reviewer who cannot read Lean and wants to know what is proved anyway; a reviewer who can and wants to know where to look; anyone deciding whether to trust a green build. This page says what the artifacts are, how they fit, and what has not been done.",
+      "pause": 400
+    }
+  ],
+  "the-artifacts-and-how-they-fit": [
+    {
+      "text": "The artifacts and how they fit.",
+      "pause": 500
+    },
+    {
+      "text": "The rulings in the decisions register feed the machine in Channel.lean. The machine feeds the twenty theorems in ChannelGoals.lean and the mutant ledger. The theorems feed the theorem register. Machine and theorems together feed the simulator, built from the Lean alone. The simulator and the register feed this site.",
+      "pause": 400
+    },
+    {
+      "text": "The rulings are recorded verbatim in the decisions register; the machine's doc comments cite them. The theorem surface is listed in the theorem register, one row per Lean declaration, and the mutant ledger names one mutant per guard with the theorem expected to catch it. The simulator transcribes stepFn and keeps one checker per theorem.",
+      "pause": 400
+    }
+  ],
+  "vocabulary": [
+    {
+      "text": "Vocabulary.",
+      "pause": 500
+    },
+    {
+      "text": "The Lean module header fixes the words, and every page on this site uses them. The mapping to subbit's terms is in the vocabulary.",
+      "pause": 400
+    }
+  ],
+  "the-machine": [
+    {
+      "text": "The machine.",
+      "pause": 500
+    },
+    {
+      "text": "stepFn : StepView → Channel → Step → Except Refusal (Option Channel) is the authoritative definition: a step sees the satisfied credentials and the validity bounds, and returns the continuing channel, nothing (off the ledger), or a named refusal. txFn folds a list of (channel, step) under one view and refuses a tag named twice. A script credential enters the view when policyHolds — coverage by pinned destinations plus carve-out, and the minimum sweep — is true for the whole transaction.",
+      "pause": 400
+    },
+    {
+      "text": "What the model does not contain, stated in the file: signature verification, currency, the min-utxo floor, fees, Defer/Main mechanics, and where reclaimed value goes.",
+      "pause": 400
+    }
+  ],
+  "what-is-proved": [
+    {
+      "text": "What is proved.",
+      "pause": 500
+    },
+    {
+      "text": "Twenty theorems, grouped:",
+      "pause": 400
+    },
+    {
+      "text": "The table groups the twenty theorems: value and counter, authorisation, notice, and the delegated payee, each with its guarantees and the Lean names.",
+      "pause": 400
+    },
+    {
+      "text": "Build receipt, 2026-09-12: lake build green; zero sorry; #print axioms on every theorem lists only propext and Quot.sound.",
+      "pause": 400
+    }
+  ],
+  "what-is-not-done-plainly": [
+    {
+      "text": "What is not done, plainly.",
+      "pause": 500
+    },
+    {
+      "text": "No independent statement audit. The statements and the proofs were written by one seat. A proved theorem that states the wrong thing is worse than none; the audit that catches that has not run..",
+      "pause": 300
+    },
+    {
+      "text": "No mutation campaign. The mutant ledger is a set of claims; none has been executed against a scratch copy..",
+      "pause": 300
+    },
+    {
+      "text": "The simulator's clarity measurement is weakened. The simulator seat never saw the design conversation, but it is the same model family as the Lean's author, in the same session. Its clarity record says so in its first lines..",
+      "pause": 300
+    },
+    {
+      "text": "Two rulings are design-owner proposals, not the operator's words: the notice-based lifecycle replacing the fixed expiry, and the two-word vocabulary for the two tranches. They are marked in the register..",
+      "pause": 300
+    }
+  ],
+  "reproducing": [
+    {
+      "text": "Reproducing.",
+      "pause": 500
+    },
+    {
+      "text": "Three commands: just lean-build runs lake build; just lean-axioms rebuilds from scratch and prints the axioms; just ci runs everything as CI does.",
+      "pause": 400
+    }
+  ],
+  "_source": {
+    "file": "lean.md",
+    "sha256": "36ce07d266f9f803828b2d5382b32b50f9dab53523f33b8bee0d32a147b32486"
+  }
+}

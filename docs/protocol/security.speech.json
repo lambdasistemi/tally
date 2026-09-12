@@ -1,0 +1,78 @@
+{
+  "who-wants-this": [
+    {
+      "text": "Who wants this.",
+      "pause": 500
+    },
+    {
+      "text": "A payer who wants to know the payee cannot take more than was certified; a payee who wants to know the payer cannot claw back what was earned; both wanting to know what a stranger with a copy of a certificate can do. The answers are theorems in lean/Tally/ChannelGoals.lean, named below.",
+      "pause": 400
+    }
+  ],
+  "who-can-do-what-alone": [
+    {
+      "text": "Who can do what, alone.",
+      "pause": 500
+    },
+    {
+      "text": "Three groups. The payer alone can fund, give notice, then reclaim after the notice ends or withdraw after settlement. The payee alone can draw and then settle, up to the certified figure. Both together can do anything by mutual consent.",
+      "pause": 400
+    },
+    {
+      "text": "The table gives, for the payee, the payer and anyone else, what each can do, what each cannot, and the theorems that say so.",
+      "pause": 400
+    }
+  ],
+  "replay-and-the-tag": [
+    {
+      "text": "Replay, and the tag.",
+      "pause": 500
+    },
+    {
+      "text": "A spend certificate is a signature over (tag, spent) and nothing else — not the utxo, not the script hash. So it is valid against any channel with the same certificate key and tag. Presenting the same certificate twice against one channel is harmless: the counter already reached the figure, and an accepted draw is for zero. Presenting it against a second channel that shares the pair would let the payee draw the same spend twice.",
+      "pause": 400
+    },
+    {
+      "text": "The sequence: Mallory draws on channel X with Alice's certificate for tag x, accepted up to the certified figure. She presents the same certificate to channel Y, and it is refused with certificate mismatch.",
+      "pause": 400
+    },
+    {
+      "text": "The defence is the payer's: choose a unique tag at open (subbit recommends the hash of an input of the opening transaction). The loss from a reused pair is one-sided — only the payer can be over-drawn — which is why the design tolerates it and subbit even uses a shared tag deliberately across an ada and a stablecoin channel. A certificate binds one channel is the theorem: a wrong tag is refused before anything else is looked at.",
+      "pause": 400
+    }
+  ],
+  "no-premium": [
+    {
+      "text": "No premium.",
+      "pause": 500
+    },
+    {
+      "text": "The counter advance equals the value that leaves, exactly. There is no way to discharge 40 of obligation while releasing 39, so a fee can never be taken from the channel. A rebate lives off-chain in the certified figure, or in a bounded carve-out the payee's policy permits. No premium is the theorem.",
+      "pause": 400
+    }
+  ],
+  "the-delegated-payees-new-surface": [
+    {
+      "text": "The delegated payee's new surface.",
+      "pause": 500
+    },
+    {
+      "text": "Making the payee a script adds exactly one thing: a transaction that draws from the payee's channels can be built by anyone. What it cannot do is decided by the policy, and three guards keep it honest — proceeds must land in pinned destinations, a non-zero draw must meet a minimum so dust sweeps cannot churn the payee's utxos, and a channel is stepped at most once per transaction so nothing is in flight. Two costs remain and are not theorems: a wide sweep couples the liveness of the channels it touches (one stale input fails the batch, and anyone can front-run it), and the pinned graph publishes who supplies whom.",
+      "pause": 400
+    }
+  ],
+  "what-is-not-proved": [
+    {
+      "text": "What is not proved.",
+      "pause": 500
+    },
+    {
+      "text": "That signatures verify, that the policy datum is read from the right NFT-carried reference input, that config changes are timelocked, that a wide batch is not front-run — these are outside the model. The Lean design page lists what the model omits and what has not been audited.",
+      "pause": 400
+    }
+  ],
+  "_source": {
+    "file": "security.md",
+    "sha256": "1c42345dd31cf9cef327cbe62bb1b871f5587eb510171060bdd7c92f770bbcf8"
+  }
+}
