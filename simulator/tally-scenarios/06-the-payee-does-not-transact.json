@@ -59,9 +59,21 @@
       [
         20,
         {
-          "destinations": [
-            2
-          ],
+          "destination": {
+            "tag": 2,
+            "certKey": 2,
+            "payer": {
+              "script": {
+                "s": 20
+              }
+            },
+            "payee": {
+              "key": {
+                "k": 3
+              }
+            },
+            "noticePeriod": 10
+          },
           "carveOut": 0,
           "minSweep": 10
         }
@@ -129,11 +141,14 @@
           "constants_preserved",
           "draw_bounded_by_cert",
           "draw_no_premium",
+          "draw_ok_iff",
           "draw_requires_payee",
           "drawn_monotone",
           "exists_release_pos",
+          "fund_ok_iff",
           "fund_only_funds",
           "hasTag_iff",
+          "keySigned_iff",
           "min_sweep_enforced",
           "no_serial_hop",
           "nodupTags_cons",
@@ -141,10 +156,15 @@
           "payer_steps_require_payer",
           "pinned_destination",
           "policy_of_release",
+          "releasedAll_eq_drawn",
+          "released_eq_releasedBy",
           "script_in_view",
+          "script_release_bounded",
+          "stepAll_of_txFn",
           "stepAll_ok_of_mem",
           "sweep_accepted",
-          "sweep_needs_no_key"
+          "sweep_needs_no_key",
+          "txFn_ok_iff"
         ]
       }
     }
@@ -219,10 +239,13 @@
             "ok": false,
             "reason": "notAuthorised",
             "exhibits": [
+              "draw_ok_iff",
               "exists_release_pos",
               "hasTag_iff",
+              "keySigned_iff",
               "nodupTags_cons",
-              "nodupTags_ne"
+              "nodupTags_ne",
+              "txFn_ok_iff"
             ]
           }
         }
@@ -266,10 +289,13 @@
             "ok": false,
             "reason": "notAuthorised",
             "exhibits": [
+              "draw_ok_iff",
               "exists_release_pos",
               "hasTag_iff",
+              "keySigned_iff",
               "nodupTags_cons",
-              "nodupTags_ne"
+              "nodupTags_ne",
+              "txFn_ok_iff"
             ]
           }
         }
@@ -346,10 +372,99 @@
             "ok": false,
             "reason": "notAuthorised",
             "exhibits": [
+              "draw_ok_iff",
               "exists_release_pos",
               "hasTag_iff",
+              "keySigned_iff",
               "nodupTags_cons",
-              "nodupTags_ne"
+              "nodupTags_ne",
+              "txFn_ok_iff"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "impostor",
+      "at": -1,
+      "title": "Mallory’s impostor destination",
+      "steps": [
+        {
+          "who": "mallory",
+          "say": "Mallory opens an impostor channel with Carol’s tag (2) but her own certificate key and herself as payee, with Bob’s script as payer; on this branch it stands where Carol’s channel would.",
+          "seed": {
+            "remove": [
+              2
+            ],
+            "add": [
+              {
+                "consts": {
+                  "tag": 2,
+                  "certKey": 5,
+                  "payer": {
+                    "script": {
+                      "s": 20
+                    }
+                  },
+                  "payee": {
+                    "key": {
+                      "k": 5
+                    }
+                  },
+                  "noticePeriod": 10
+                },
+                "stage": {
+                  "active": {
+                    "drawn": 0
+                  }
+                },
+                "balance": 0
+              }
+            ]
+          }
+        },
+        {
+          "who": "mallory",
+          "say": "She sweeps Alice’s 40 into it. The policy names Carol’s channel by its full constants — certificate key and payee included — so nothing lands in the destination, the policy fails, and the draw is refused.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 40,
+                    "cert": {
+                      "key": 1,
+                      "tag": 1,
+                      "spent": 40
+                    }
+                  }
+                }
+              ],
+              [
+                2,
+                {
+                  "fund": {
+                    "n": 40
+                  }
+                }
+              ]
+            ],
+            "keySigners": [
+              5
+            ]
+          },
+          "expect": {
+            "ok": false,
+            "reason": "notAuthorised",
+            "exhibits": [
+              "draw_ok_iff",
+              "exists_release_pos",
+              "hasTag_iff",
+              "keySigned_iff",
+              "nodupTags_cons",
+              "nodupTags_ne",
+              "txFn_ok_iff"
             ]
           }
         }
@@ -391,12 +506,18 @@
             "exhibits": [
               "constants_preserved",
               "drawn_monotone",
+              "fund_ok_iff",
               "fund_only_funds",
               "hasTag_iff",
+              "keySigned_iff",
               "nodupTags_cons",
               "payer_steps_require_payer",
+              "releasedAll_eq_drawn",
+              "released_eq_releasedBy",
               "script_in_view",
-              "stepAll_ok_of_mem"
+              "stepAll_of_txFn",
+              "stepAll_ok_of_mem",
+              "txFn_ok_iff"
             ]
           }
         }
@@ -411,12 +532,15 @@
     "6.script-by-policy",
     "6.no-key-theorem",
     "6.pinned",
+    "6.release-bounded",
     "6.min",
     "6.kay-draws-40",
     "6.no-key-signs",
     "6.not-pinned",
     "6.draw-5",
     "6.mallory",
+    "6.impostor",
+    "6.full-identity",
     "6.donation-allowed",
     "6.donation-discharges-nothing",
     "6.recorded-permitted"

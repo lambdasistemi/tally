@@ -94,12 +94,16 @@
           "constants_preserved",
           "draw_bounded_by_cert",
           "draw_no_premium",
+          "draw_ok_iff",
           "draw_requires_payee",
           "drawn_monotone",
           "hasTag_iff",
+          "keySigned_iff",
           "key_payee_needs_key",
           "nodupTags_cons",
-          "stepAll_ok_of_mem"
+          "stepAll_of_txFn",
+          "stepAll_ok_of_mem",
+          "txFn_ok_iff"
         ]
       }
     },
@@ -152,12 +156,16 @@
           "constants_preserved",
           "draw_bounded_by_cert",
           "draw_no_premium",
+          "draw_ok_iff",
           "draw_requires_payee",
           "drawn_monotone",
           "hasTag_iff",
+          "keySigned_iff",
           "key_payee_needs_key",
           "nodupTags_cons",
-          "stepAll_ok_of_mem"
+          "stepAll_of_txFn",
+          "stepAll_ok_of_mem",
+          "txFn_ok_iff"
         ]
       }
     }
@@ -196,8 +204,11 @@
             "ok": false,
             "reason": "beyondCertified",
             "exhibits": [
+              "draw_ok_iff",
               "hasTag_iff",
-              "nodupTags_cons"
+              "keySigned_iff",
+              "nodupTags_cons",
+              "txFn_ok_iff"
             ]
           }
         },
@@ -241,13 +252,17 @@
               "constants_preserved",
               "draw_bounded_by_cert",
               "draw_no_premium",
+              "draw_ok_iff",
               "draw_requires_payee",
               "drawn_monotone",
               "hasTag_iff",
+              "keySigned_iff",
               "key_payee_needs_key",
               "nodupTags_cons",
               "stale_cert_moves_nothing",
-              "stepAll_ok_of_mem"
+              "stepAll_of_txFn",
+              "stepAll_ok_of_mem",
+              "txFn_ok_iff"
             ]
           }
         }
@@ -286,8 +301,11 @@
             "ok": false,
             "reason": "beyondCertified",
             "exhibits": [
+              "draw_ok_iff",
               "hasTag_iff",
-              "nodupTags_cons"
+              "keySigned_iff",
+              "nodupTags_cons",
+              "txFn_ok_iff"
             ]
           }
         }
@@ -358,8 +376,11 @@
             "reason": "certMismatch",
             "exhibits": [
               "cert_wrong_tag_refused",
+              "draw_ok_iff",
               "hasTag_iff",
-              "nodupTags_cons"
+              "keySigned_iff",
+              "nodupTags_cons",
+              "txFn_ok_iff"
             ]
           }
         }
@@ -396,8 +417,64 @@
             "ok": false,
             "reason": "notAuthorised",
             "exhibits": [
+              "draw_ok_iff",
               "hasTag_iff",
-              "nodupTags_cons"
+              "keySigned_iff",
+              "nodupTags_cons",
+              "txFn_ok_iff"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "wrong-key",
+      "at": 3,
+      "title": "A certificate signed by the wrong key",
+      "steps": [
+        {
+          "who": "mallory",
+          "say": "Mallory signs a certificate for tag 1 herself, for 100 — with her own key, not the channel’s certificate key.",
+          "cert": {
+            "key": 5,
+            "tag": 1,
+            "spent": 100
+          }
+        },
+        {
+          "who": "bob",
+          "say": "Bob presents it. The certificate key is checked with the tag, before anything else: refused, whatever the figure.",
+          "slot": 9,
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "draw": {
+                    "n": 30,
+                    "cert": {
+                      "key": 5,
+                      "tag": 1,
+                      "spent": 100
+                    }
+                  }
+                }
+              ]
+            ],
+            "keySigners": [
+              2
+            ]
+          },
+          "expect": {
+            "ok": false,
+            "reason": "certMismatch",
+            "exhibits": [
+              "cert_wrong_key_refused",
+              "draw_ok_iff",
+              "hasTag_iff",
+              "keySigned_iff",
+              "nodupTags_cons",
+              "txFn_ok_iff"
             ]
           }
         }
@@ -415,7 +492,11 @@
     "1.certs-cost-no-tx",
     "1.draws-40",
     "1.then-30",
-    "1.stale-draws-nothing",
+    "1.stale-refused",
+    "1.below-counter-admits-nothing",
+    "1.re-present-draws-nothing",
+    "1.wrong-key-refused",
+    "1.wrong-key-theorem",
     "1.stale-theorem",
     "1.draw-31-beyond",
     "1.wrong-tag-refused",

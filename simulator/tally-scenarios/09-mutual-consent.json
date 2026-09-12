@@ -112,9 +112,14 @@
         },
         "exhibits": [
           "hasTag_iff",
+          "keySigned_iff",
+          "mutual_key_only",
+          "mutual_ok_iff",
           "mutual_requires_both",
           "nodupTags_cons",
-          "stepAll_ok_of_mem"
+          "stepAll_of_txFn",
+          "stepAll_ok_of_mem",
+          "txFn_ok_iff"
         ]
       }
     },
@@ -144,9 +149,14 @@
         ],
         "exhibits": [
           "hasTag_iff",
+          "keySigned_iff",
+          "mutual_key_only",
+          "mutual_ok_iff",
           "mutual_requires_both",
           "nodupTags_cons",
-          "stepAll_ok_of_mem"
+          "stepAll_of_txFn",
+          "stepAll_ok_of_mem",
+          "txFn_ok_iff"
         ]
       }
     }
@@ -180,7 +190,10 @@
             "reason": "notAuthorised",
             "exhibits": [
               "hasTag_iff",
-              "nodupTags_cons"
+              "keySigned_iff",
+              "mutual_ok_iff",
+              "nodupTags_cons",
+              "txFn_ok_iff"
             ]
           }
         }
@@ -214,7 +227,155 @@
             "reason": "notAuthorised",
             "exhibits": [
               "hasTag_iff",
-              "nodupTags_cons"
+              "keySigned_iff",
+              "mutual_ok_iff",
+              "nodupTags_cons",
+              "txFn_ok_iff"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "against-script",
+      "at": -1,
+      "title": "Alice against Bob’s script position",
+      "steps": [
+        {
+          "who": "alice",
+          "say": "Alice also has a channel whose payee is Bob’s script (tag 8), funded with 50.",
+          "seed": {
+            "add": [
+              {
+                "consts": {
+                  "tag": 8,
+                  "certKey": 1,
+                  "payer": {
+                    "key": {
+                      "k": 1
+                    }
+                  },
+                  "payee": {
+                    "script": {
+                      "s": 20
+                    }
+                  },
+                  "noticePeriod": 10
+                },
+                "stage": {
+                  "active": {
+                    "drawn": 0
+                  }
+                },
+                "balance": 50
+              }
+            ]
+          }
+        },
+        {
+          "who": "alice",
+          "say": "She signs a mutual end of it. The script releases nothing, so its policy holds and it is among the signers — but a mutual needs both participants’ keys, and a script is never key-signed.",
+          "tx": {
+            "steps": [
+              [
+                8,
+                {
+                  "mutual": {
+                    "next": null
+                  }
+                }
+              ]
+            ],
+            "keySigners": [
+              1
+            ]
+          },
+          "expect": {
+            "ok": false,
+            "reason": "notAuthorised",
+            "exhibits": [
+              "hasTag_iff",
+              "keySigned_iff",
+              "mutual_ok_iff",
+              "nodupTags_cons",
+              "script_in_view",
+              "txFn_ok_iff"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "in-batch",
+      "at": -1,
+      "title": "A mutual inside a batch",
+      "steps": [
+        {
+          "who": "alice",
+          "say": "Alice also has a channel to Carol (tag 5).",
+          "seed": {
+            "add": [
+              {
+                "consts": {
+                  "tag": 5,
+                  "certKey": 1,
+                  "payer": {
+                    "key": {
+                      "k": 1
+                    }
+                  },
+                  "payee": {
+                    "key": {
+                      "k": 3
+                    }
+                  },
+                  "noticePeriod": 10
+                },
+                "stage": {
+                  "active": {
+                    "drawn": 0
+                  }
+                },
+                "balance": 100
+              }
+            ]
+          }
+        },
+        {
+          "who": "alice",
+          "say": "Alice and Bob sign the mutual end of tag 1 in the same transaction as a fund of tag 5: a mutual must be the only channel step of its transaction.",
+          "tx": {
+            "steps": [
+              [
+                1,
+                {
+                  "mutual": {
+                    "next": null
+                  }
+                }
+              ],
+              [
+                5,
+                {
+                  "fund": {
+                    "n": 5
+                  }
+                }
+              ]
+            ],
+            "keySigners": [
+              1,
+              2
+            ]
+          },
+          "expect": {
+            "ok": false,
+            "reason": "mutualNotSolo",
+            "exhibits": [
+              "hasTag_iff",
+              "nodupTags_cons",
+              "nodupTags_ne",
+              "txFn_ok_iff"
             ]
           }
         }
@@ -225,11 +386,16 @@
     "9.both-keys",
     "9.requires-both",
     "9.mutual-theorem",
+    "9.key-only-theorem",
     "9.nothing-else",
+    "9.script-never-consents",
+    "9.script-not-mutualed",
     "9.re-point",
     "9.end-instantly",
     "9.alice-alone",
     "9.bob-alone",
+    "9.against-script",
+    "9.in-batch",
     "9.nothing-impossible",
     "9.unilateral"
   ]

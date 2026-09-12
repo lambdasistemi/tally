@@ -84,10 +84,14 @@
           "constants_preserved",
           "drawn_monotone",
           "hasTag_iff",
+          "keySigned_iff",
           "nodupTags_cons",
+          "notice_ok_iff",
           "notice_respects_period",
           "payer_steps_require_payer",
-          "stepAll_ok_of_mem"
+          "stepAll_of_txFn",
+          "stepAll_ok_of_mem",
+          "txFn_ok_iff"
         ]
       }
     },
@@ -119,10 +123,14 @@
         ],
         "exhibits": [
           "hasTag_iff",
+          "keySigned_iff",
           "nodupTags_cons",
           "payer_steps_require_payer",
           "reclaim_not_early",
-          "stepAll_ok_of_mem"
+          "reclaim_ok_iff",
+          "stepAll_of_txFn",
+          "stepAll_ok_of_mem",
+          "txFn_ok_iff"
         ]
       }
     }
@@ -159,7 +167,10 @@
             "reason": "noticeNotElapsed",
             "exhibits": [
               "hasTag_iff",
-              "nodupTags_cons"
+              "keySigned_iff",
+              "nodupTags_cons",
+              "reclaim_ok_iff",
+              "txFn_ok_iff"
             ]
           }
         }
@@ -191,7 +202,10 @@
             "reason": "notAuthorised",
             "exhibits": [
               "hasTag_iff",
-              "nodupTags_cons"
+              "keySigned_iff",
+              "nodupTags_cons",
+              "reclaim_ok_iff",
+              "txFn_ok_iff"
             ]
           }
         }

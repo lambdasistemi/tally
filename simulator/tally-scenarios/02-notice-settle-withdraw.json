@@ -84,10 +84,14 @@
           "constants_preserved",
           "drawn_monotone",
           "hasTag_iff",
+          "keySigned_iff",
           "nodupTags_cons",
+          "notice_ok_iff",
           "notice_respects_period",
           "payer_steps_require_payer",
-          "stepAll_ok_of_mem"
+          "stepAll_of_txFn",
+          "stepAll_ok_of_mem",
+          "txFn_ok_iff"
         ]
       }
     },
@@ -127,9 +131,13 @@
           "constants_preserved",
           "draw_requires_payee",
           "hasTag_iff",
+          "keySigned_iff",
           "nodupTags_cons",
           "settle_bounded",
-          "stepAll_ok_of_mem"
+          "settle_ok_iff",
+          "stepAll_of_txFn",
+          "stepAll_ok_of_mem",
+          "txFn_ok_iff"
         ]
       }
     },
@@ -155,9 +163,13 @@
         ],
         "exhibits": [
           "hasTag_iff",
+          "keySigned_iff",
           "nodupTags_cons",
           "payer_steps_require_payer",
+          "stepAll_of_txFn",
           "stepAll_ok_of_mem",
+          "txFn_ok_iff",
+          "withdraw_ok_iff",
           "withdraw_only_after_settle"
         ]
       }
@@ -194,7 +206,10 @@
             "reason": "noticeTooShort",
             "exhibits": [
               "hasTag_iff",
-              "nodupTags_cons"
+              "keySigned_iff",
+              "nodupTags_cons",
+              "notice_ok_iff",
+              "txFn_ok_iff"
             ]
           }
         }
@@ -233,8 +248,11 @@
             "ok": false,
             "reason": "wrongStage",
             "exhibits": [
+              "draw_ok_iff",
               "hasTag_iff",
-              "nodupTags_cons"
+              "keySigned_iff",
+              "nodupTags_cons",
+              "txFn_ok_iff"
             ]
           }
         }
@@ -265,7 +283,10 @@
             "reason": "wrongStage",
             "exhibits": [
               "hasTag_iff",
-              "nodupTags_cons"
+              "keySigned_iff",
+              "nodupTags_cons",
+              "txFn_ok_iff",
+              "withdraw_ok_iff"
             ]
           }
         }
@@ -298,7 +319,10 @@
             "reason": "noticeNotElapsed",
             "exhibits": [
               "hasTag_iff",
-              "nodupTags_cons"
+              "keySigned_iff",
+              "nodupTags_cons",
+              "reclaim_ok_iff",
+              "txFn_ok_iff"
             ]
           }
         }

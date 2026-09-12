@@ -44,7 +44,7 @@ export function build(page, { coreText, scenarios, corpusText, lean }) {
   }
   for (const id of Object.keys(slices)) if (!ids.includes(id)) throw new Error('the page does not inline the core slice ' + id);
   const scen = `const SCENARIOS = ${JSON.stringify(scenarios)};\n`;
-  const corpus = `const LEAN_CORPUS_TEXT = ${JSON.stringify(corpusText)};\nconst LEAN_CORPUS_SHA256 = '${sha256(corpusText)}';\nconst LEAN_CORPUS = JSON.parse(LEAN_CORPUS_TEXT);\nconst LEAN_MODEL_SHA256 = { 'Tally/Channel.lean': '${lean.channel}', 'Tally/ChannelGoals.lean': '${lean.goals}' };\n`;
+  const corpus = `const LEAN_CORPUS_TEXT = ${JSON.stringify(corpusText)};\nconst LEAN_CORPUS_SHA256 = '${sha256(corpusText)}';\nconst LEAN_CORPUS = JSON.parse(LEAN_CORPUS_TEXT);\nconst LEAN_MODEL_SHA256 = { 'Tally/Channel.lean': '${lean.channel}', 'Tally/ChannelGoals.lean': '${lean.goals}', 'Tally/ChannelInversions.lean': '${lean.inversions}' };\n`;
   for (const [blk, text] of [['SCENARIOS', scen], ['CORPUS', corpus]]) {
     const re = new RegExp(`/\\* @@${blk}@@ \\*/\\n[\\s\\S]*?/\\* @@${blk}:END@@ \\*/`);
     if (!re.test(out)) throw new Error('no @@' + blk + '@@ block in the page');
@@ -56,7 +56,7 @@ export function inputs() {
   const coreText = readFileSync(CORE, 'utf8');
   const scenarios = readdirSync(SCEN).filter(f => /^\d\d-.*\.json$/.test(f)).sort().map(f => JSON.parse(readFileSync(join(SCEN, f), 'utf8')));
   const corpusText = existsSync(CORPUS) ? readFileSync(CORPUS, 'utf8') : '{"schema":"tally-trace/1","version":0,"stories":[],"stepCells":[],"txCells":[]}';
-  const lean = { channel: sha256(readFileSync(join(LEAN, 'Tally', 'Channel.lean'), 'utf8')), goals: sha256(readFileSync(join(LEAN, 'Tally', 'ChannelGoals.lean'), 'utf8')) };
+  const lean = { channel: sha256(readFileSync(join(LEAN, 'Tally', 'Channel.lean'), 'utf8')), goals: sha256(readFileSync(join(LEAN, 'Tally', 'ChannelGoals.lean'), 'utf8')), inversions: sha256(readFileSync(join(LEAN, 'Tally', 'ChannelInversions.lean'), 'utf8')) };
   return { coreText, scenarios, corpusText, lean };
 }
 

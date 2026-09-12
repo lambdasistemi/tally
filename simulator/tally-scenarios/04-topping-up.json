@@ -75,11 +75,15 @@
         "exhibits": [
           "constants_preserved",
           "drawn_monotone",
+          "fund_ok_iff",
           "fund_only_funds",
           "hasTag_iff",
+          "keySigned_iff",
           "nodupTags_cons",
           "payer_steps_require_payer",
-          "stepAll_ok_of_mem"
+          "stepAll_of_txFn",
+          "stepAll_ok_of_mem",
+          "txFn_ok_iff"
         ]
       }
     }
@@ -112,8 +116,11 @@
             "ok": false,
             "reason": "zeroAmount",
             "exhibits": [
+              "fund_ok_iff",
               "hasTag_iff",
-              "nodupTags_cons"
+              "keySigned_iff",
+              "nodupTags_cons",
+              "txFn_ok_iff"
             ]
           }
         }
@@ -146,8 +153,11 @@
             "ok": false,
             "reason": "notAuthorised",
             "exhibits": [
+              "fund_ok_iff",
               "hasTag_iff",
-              "nodupTags_cons"
+              "keySigned_iff",
+              "nodupTags_cons",
+              "txFn_ok_iff"
             ]
           }
         }
@@ -194,8 +204,11 @@
             "ok": false,
             "reason": "insufficientBalance",
             "exhibits": [
+              "draw_ok_iff",
               "hasTag_iff",
-              "nodupTags_cons"
+              "keySigned_iff",
+              "nodupTags_cons",
+              "txFn_ok_iff"
             ]
           }
         }
@@ -212,6 +225,7 @@
     "4.funds-50",
     "4.fund-0",
     "4.bob-funds",
+    "4.over-balance",
     "4.perpetual",
     "4.exhausting-never-ends"
   ]

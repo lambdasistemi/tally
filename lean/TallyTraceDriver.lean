@@ -36,7 +36,9 @@ def exceptJson {ε α : Type} [ToJson ε] [ToJson α] : Except ε α → Json
 /-- The finite policy table an `Env` is built from; an unmentioned script gets
 `defaultPolicy` (pins everything, admits no destination). -/
 abbrev EnvTable := List (ScriptId × Policy)
-def defaultPolicy : Policy := { destinations := [], carveOut := 0, minSweep := 0 }
+/-- An unmentioned script's policy: a destination nothing can equal with a script payer, so it pins everything. -/
+def defaultPolicy : Policy :=
+  { destination := { tag := 0, certKey := 0, payer := .key 0, payee := .key 0, noticePeriod := 0 }, carveOut := 0, minSweep := 0 }
 def envOf (t : EnvTable) : Env :=
   ⟨fun s => match t.find? (fun r => r.1 == s) with
     | some r => r.2
@@ -139,7 +141,7 @@ def txGrid : List Json := Id.run do
   let mut i := 0
   for carve in [0, 2] do
     for minS in [0, 10] do
-      let env : EnvTable := [(20, { destinations := [2], carveOut := carve, minSweep := minS })]
+      let env : EnvTable := [(20, { destination := (chB sBob).consts, carveOut := carve, minSweep := minS })]
       for n in [9, 10, 11, 40] do
         for m in [n - 3, n - 2, n - 1, n, n + 1] do
           for keys in [[], [1], [2]] do
@@ -151,8 +153,18 @@ def txGrid : List Json := Id.run do
         let tx : Tx := { steps := [(chA kBob, .draw 40 ⟨1, 1, 40⟩), (chB kBob, .fund 40)], keySigners := keys, lower := 30, upper := 30 }
         cells := txCell s!"txgrid.{i}" env tx :: cells
         i := i + 1
-      -- a donation, a settle-based release, a duplicate tag, an unpinned destination
+      -- a donation, settle-based releases, a duplicate tag, an unpinned destination, the audit's F01 impostor
+      -- (Carol's tag, Mallory's certKey and payee), F02 (two script payees, one fund into a third payer's channel that
+      -- both policies name), and the mutual branch (solo by keys; inside a batch; against a script participant)
       let underA : Channel := { chA sBob with stage := .underNotice 0 100 }
+      let impostor : Channel := { chB sBob with consts := { (chB sBob).consts with certKey := 5, payee := .key 5 } }
+      let chA30 : Channel := { chA (.script 30) with consts := { (chA (.script 30)).consts with tag := 3 } }
+      let third : Channel := { consts := { tag := 4, certKey := 9, payer := .key 9, payee := .key 3, noticePeriod := 10 }, stage := .active 0, balance := 0 }
+      let envF02 : EnvTable := [(20, { destination := third.consts, carveOut := 0, minSweep := 0 }), (30, { destination := third.consts, carveOut := 0, minSweep := 0 })]
+      let keyed : Channel := chA kBob
+      cells := txCell s!"txgrid.f02.{i}" envF02 { steps := [(chA sBob, .draw 3 ⟨1, 1, 40⟩), (chA30, .draw 3 ⟨1, 3, 40⟩), (third, .fund 3)], keySigners := [9], lower := 30, upper := 30 } :: cells
+      cells := txCell s!"txgrid.f02solo.{i}" envF02 { steps := [(chA sBob, .draw 3 ⟨1, 1, 40⟩), (third, .fund 3)], keySigners := [9], lower := 30, upper := 30 } :: cells
+      i := i + 2
       let extra : List Tx :=
         [{ steps := [(chB sBob, .fund 30)], keySigners := [], lower := 30, upper := 30 },
          { steps := [(underA, .settle 40 ⟨1, 1, 40⟩), (chB sBob, .fund 40)], keySigners := [], lower := 30, upper := 30 },
@@ -160,6 +172,12 @@ def txGrid : List Json := Id.run do
          { steps := [(underA, .settle 5 ⟨1, 1, 40⟩), (chB sBob, .fund 5)], keySigners := [], lower := 30, upper := 30 },
          { steps := [(chA sBob, .draw 20 ⟨1, 1, 40⟩), (chA sBob, .draw 20 ⟨1, 1, 40⟩), (chB sBob, .fund 40)], keySigners := [], lower := 30, upper := 30 },
          { steps := [(chA sBob, .draw 40 ⟨1, 1, 40⟩), ({ chB sBob with consts := { (chB sBob).consts with tag := 6 } }, .fund 40)], keySigners := [], lower := 30, upper := 30 },
+         { steps := [(chA sBob, .draw 40 ⟨1, 1, 40⟩), (impostor, .fund 40)], keySigners := [5], lower := 30, upper := 30 },
+         { steps := [(keyed, .mutual none)], keySigners := [1, 2], lower := 30, upper := 30 },
+         { steps := [(keyed, .mutual (some { keyed with balance := 7 }))], keySigners := [1, 2], lower := 30, upper := 30 },
+         { steps := [(keyed, .mutual none), (chB kBob, .fund 5)], keySigners := [1, 2, 3], lower := 30, upper := 30 },
+         { steps := [(chA sBob, .mutual none)], keySigners := [1], lower := 30, upper := 30 },
+         { steps := [(chB sBob, .mutual none)], keySigners := [1, 3], lower := 30, upper := 30 },
          { steps := [], keySigners := [], lower := 30, upper := 30 }]
       for tx in extra do
         cells := txCell s!"txgrid.{i}" env tx :: cells
@@ -176,6 +194,7 @@ structure TxReq where
 
 structure StoryStep where
   slot : Option Nat := none
+  seedRemove : List Tag := []
   seedAdd : List Channel := []
   policy : Option (ScriptId × Policy) := none
   tx : Option TxReq := none
@@ -211,6 +230,11 @@ def parseStoryStep (j : Json) : Except String StoryStep := do
       | some a => (← a.getArr?).toList.mapM fun c => (fromJson? c : Except String Channel)
       | none => pure []
     | none => pure []
+  let seedRemove ← match getOpt j "seed" with
+    | some sd => match getOpt sd "remove" with
+      | some a => (← a.getArr?).toList.mapM Json.getNat?
+      | none => pure []
+    | none => pure []
   let policy ← match getOpt j "policy" with
     | some p => do
       let arr ← p.getArr?
@@ -221,7 +245,7 @@ def parseStoryStep (j : Json) : Except String StoryStep := do
       else throw "a policy step is [script, policy]"
     | none => pure none
   let tx ← match getOpt j "tx" with | some t => some <$> parseTxReq t | none => pure none
-  pure { slot, seedAdd, policy, tx }
+  pure { slot, seedRemove, seedAdd, policy, tx }
 
 structure Fork where
   id : String
@@ -284,6 +308,7 @@ def foldBranch (prefix_ : String) (l0 : Ledger) (steps : List StoryStep) : List 
   let mut i := 0
   for st in steps do
     if let some n := st.slot then l := { l with now := n }
+    if st.seedRemove.length > 0 then l := { l with channels := l.channels.filter (fun c => !st.seedRemove.contains c.consts.tag) }
     for c in st.seedAdd do l := { l with channels := insertByTag c l.channels }
     if let some (s, p) := st.policy then l := { l with env := setPolicy l.env s p }
     if let some req := st.tx then

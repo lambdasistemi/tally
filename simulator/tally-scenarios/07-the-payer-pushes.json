@@ -59,9 +59,21 @@
       [
         20,
         {
-          "destinations": [
-            2
-          ],
+          "destination": {
+            "tag": 2,
+            "certKey": 2,
+            "payer": {
+              "script": {
+                "s": 20
+              }
+            },
+            "payee": {
+              "key": {
+                "k": 3
+              }
+            },
+            "noticePeriod": 10
+          },
           "carveOut": 0,
           "minSweep": 10
         }
@@ -129,11 +141,14 @@
           "constants_preserved",
           "draw_bounded_by_cert",
           "draw_no_premium",
+          "draw_ok_iff",
           "draw_requires_payee",
           "drawn_monotone",
           "exists_release_pos",
+          "fund_ok_iff",
           "fund_only_funds",
           "hasTag_iff",
+          "keySigned_iff",
           "min_sweep_enforced",
           "no_serial_hop",
           "nodupTags_cons",
@@ -141,10 +156,15 @@
           "payer_steps_require_payer",
           "pinned_destination",
           "policy_of_release",
+          "releasedAll_eq_drawn",
+          "released_eq_releasedBy",
           "script_in_view",
+          "script_release_bounded",
+          "stepAll_of_txFn",
           "stepAll_ok_of_mem",
           "sweep_accepted",
-          "sweep_needs_no_key"
+          "sweep_needs_no_key",
+          "txFn_ok_iff"
         ]
       }
     }
@@ -188,11 +208,14 @@
             "ok": false,
             "reason": "beyondCertified",
             "exhibits": [
+              "draw_ok_iff",
               "exists_release_pos",
               "hasTag_iff",
+              "keySigned_iff",
               "nodupTags_cons",
               "nodupTags_ne",
-              "script_in_view"
+              "script_in_view",
+              "txFn_ok_iff"
             ]
           }
         }

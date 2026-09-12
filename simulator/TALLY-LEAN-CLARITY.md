@@ -5,9 +5,12 @@ wrote `lean/Tally/Channel.lean`, `lean/Tally/ChannelGoals.lean` and this
 simulator, in the same session. The "from the Lean alone" measurement below is
 therefore weakened: the simulator seat never saw the design conversation, the
 decisions file or any docs beyond the theorem register — that is all it can
-honestly say. Inputs were exactly `Channel.lean`, `ChannelGoals.lean`,
-`lean/CHANNEL-MUTANTS.md`, `docs/design/theorems.md`,
-`simulator/TALLY-STORIES.md`, `lean/lakefile.lean` and `lean-toolchain`.
+honestly say. Inputs were exactly `Channel.lean`, `ChannelGoals.lean`, `ChannelInversions.lean`
+(after the repair slice), `lean/CHANNEL-MUTANTS.md`, `docs/design/theorems.md`,
+`simulator/TALLY-STORIES.md`, `lean/lakefile.lean` and `lean-toolchain`. The
+audit report itself was not an input: the F01/F02/F04 witnesses below are
+reconstructed from the coordinator's one-line descriptions and the mutant
+ledger (M29, M30, M33), not read from the audit.
 
 Every point below is one the Lean did not decide, or one where a doc comment,
 a story and a definition disagree. Each names its source and what was decided;
@@ -25,6 +28,20 @@ and agreed, refusal names included; the grid and traces (2288 step cells, 315
 transaction cells) replayed identically. The transcription needed nothing
 outside the two Lean files.
 
+## The repair slice (second pass)
+
+The Lean changed after an independent audit (`Policy.destination` by full
+constants; `landedIn` requires the destination's payer to be the script;
+`keySigned` and a key-only `mutual`; `mutualNotSolo`; T22–T24; I1–I8). Both
+gates were run against the new Lean with the simulator unchanged and seen red
+for exactly the changed surfaces (`scratchpad/delta-gate-red-1.txt`,
+`delta-trace-red-1.txt`): the parser listed the two `keySigned` sites, the
+`¬ nodupTags` site, the two `mutualNotSolo` conjuncts, the new constructor,
+the five new defs, the three new theorem names and every changed story clause;
+the driver no longer compiled. After the transcription every cell agreed on
+the first comparison again (2647 cells; the 47 story steps all found their
+cell). C-04 is settled by the stories file now: the fork plays it as written.
+
 ## Decisions the Lean left open
 
 | id | what the Lean does not decide | decided | source |
@@ -32,7 +49,7 @@ outside the two Lean files.
 | C-01 | There is no opening step: `Channel` exists, `stepFn` only continues or ends one. | Every story seeds its channels (`seed` in the scenario; the tree's root is "the channels as the story opens"); free play seeds story 1's channels. An "open" is not a Lean step and exhibits nothing. | simulator |
 | C-02 | The cast, the keys, the script ids, the tags. | Alice 1, Bob 2 (script 20), Carol 3 (script 30), Kay 4, Mallory 5; the unnamed "second payer" of story 5 is key 7; tags 1–7 per story. `certKey` is the payer's key for key payers (1, 7) and the human behind a script payer (2 for Bob's script, 3 for Carol's). | stories; the choices are the simulator's |
 | C-03 | Story 10's "every position a script": Alice's payer position and the payee of Carol's payable. | Alice stays a key payer (she funds); Carol's payable closes the loop to Alice (tag 3, payee key 1) since the stories name no fourth party. Read "every swept position is a script". | stories, simulator |
-| C-04 | Story 1: "presenting the 50 certificate after drawing 70 draws nothing (`stale_cert_moves_nothing`)". `stepFn` refuses `cert.spent < d + n` = `50 < 70 + 0` → **`beyondCertified`, even for a draw of 0**. The theorem's antecedent `cert.spent ≤ d` with an accepted draw is satisfiable only when `cert.spent = d`. | The fork plays the Lean: the 50 certificate is refused outright; the 70 certificate re-presented for 0 is accepted and moves nothing, which exhibits the theorem. The story's "draws nothing" is reclassified: refusal, not a zero draw. | Lean vs story |
+| C-04 | Story 1 originally said "presenting the 50 certificate after drawing 70 draws nothing"; `stepFn` refuses `cert.spent < d + n` = `50 < 70 + 0` → `beyondCertified`, even for a draw of 0. | **Settled by the stories file** (second pass): it now says the 50 certificate is refused `beyondCertified` and the 70 re-presented draws nothing. The fork plays exactly that; F-2 below is closed. | story, settled |
 | C-05 | Story 2 names `reclaim_not_early` on a refused reclaim; the theorem quantifies over accepted reclaims (`= .ok none`). | Atom `2.reclaim-theorem` is an **omission** (over-attribution); story 3's accepted reclaim exhibits it. | stories vs goals |
 | C-06 | Certificates are arguments of a draw; the Lean has no off-chain layer and no inventory. | The session keeps `certs` as inventory (what Bob holds); the machine reads only the certificate a draw presents. A certificate step is a ≡ node, not a transaction. | simulator |
 | C-07 | Story 5's Money bullet is a three-step batch (draw 40, draw 25, fund 65); `sweep_with_key` is stated for exactly two steps of one amount. | The trunk plays the batch (it exhibits the batch lemmas, `no_serial_hop`, `key_payee_needs_key`); a fork "the two-channel sweep the theorem states" exhibits `sweep_with_key` and `sweep_accepted`. The story's tie is on the fork. | goals vs stories |
@@ -42,8 +59,8 @@ outside the two Lean files.
 | C-11 | Story 9: mutual consent "halves the balance"; where the other 30 go is not modelled (`.mutual next` is any continuation). | Played as `mutual (some …)` with balance 30; the flow narration says only "becomes what both signed". | Lean |
 | C-12 | Story 10's "each hop lands settled" uses "settled" as a landed transaction, not the Lean's `.settled` stage. | Omission with a note. | stories |
 | C-13 | The Lean has no clock: `StepView.lower/upper` are the transaction's. Nothing requires `lower ≤ upper`. | The session keeps a slot as the default validity point (`[now, now]`); a story step may set `lower`/`upper` explicitly; the simulator does not add `lower ≤ upper`. | simulator |
-| C-14 | The Lean has no ledger: `Tx` carries its channels. Two channels with one tag can coexist in a `Tx` (refused `duplicateChannel`), and `mutual` may produce a channel with any tag. | The ledger keeps one channel per tag (`invalid-state/ledger.duplicate-tag` at the boundary); a `mutual` whose result collides with another tag is refused at the simulator's layer with the Lean's `ok` recorded — no story does this. The driver folds the same ledger. | simulator |
-| C-15 | `Env.policy : ScriptId → Policy` is total; an unmentioned script's policy. | The finite table's default is `{destinations := [], carveOut := 0, minSweep := 0}`: pins everything, admits no destination, so an unlisted script can only be donated to. The driver builds `Env` the same way. | simulator, driver |
+| C-14 | The Lean has no ledger: `Tx` carries its channels. Two channels with one tag can coexist in a `Tx` (refused `duplicateChannel`), and `mutual` may produce a channel with any tag. | The ledger keeps one channel per tag (`invalid-state/ledger.duplicate-tag` at the boundary); a `mutual` whose result collides with another tag is refused at the simulator's layer with the Lean's `ok` recorded — no story does this. The driver folds the same ledger. Story 6's impostor (Carol's tag, Mallory's certificate key and payee) is played by a `seed.remove` + `add` swap on its branch: the transaction names only Alice's channel and the impostor, so the Lean cell is identical whether or not Carol's channel exists elsewhere. | simulator |
+| C-15 | `Env.policy : ScriptId → Policy` is total; an unmentioned script's policy. | The finite table's default is `{destination := {tag 0, certKey 0, payer .key 0, payee .key 0, noticePeriod 0}, carveOut := 0, minSweep := 0}`: a destination whose payer is a key can never satisfy `landedIn`, so an unlisted script pins everything and can only be donated to. The driver builds `Env` the same way. | simulator, driver |
 | C-16 | `noticePeriod` is a constant of each channel, not a parameter; the stories say "the notice period is 10". | `params.noticePeriod = 10` is page vocabulary only (the `+notice` button and composed moves); every seeded channel carries 10. | stories |
 | C-17 | No story asserts `insufficientBalance`. | A fork added to story 4, "a draw the certificate admits but the balance cannot cover" (cert 150, draw 70 at balance 60). The stories file should gain it. | simulator |
 | C-18 | Refusal names: the Lean names them (`inductive Refusal`), so the contract's "name the conjuncts" clause does not apply; the table maps each name to its decision sites both ways. `notAuthorised` covers eight sites (six `unless payer/payee ∈ signers`, two conjuncts of `mutual`); `wrongStage` six catch-alls. The simulator's own names are `invalid-nat`, `invalid-state`, `invalid-action`, `invalid-policy`, `invalid-tx` and `slot-regression` (page only). | — | Lean |
@@ -52,18 +69,23 @@ outside the two Lean files.
 | C-21 | What a lamp "shows": a theorem is proved for every step; nothing says which step exhibits it. | The exhibit rule per declaration is in `THEOREMS[].exhibit` and the properties' antecedents (`PROPERTIES` in `tally-core.mjs`); pinned as `expect.exhibits` on every transaction step of every branch. Rows range over the evaluated prefix of a transaction (`stepAll` stops at the first refusal). | simulator |
 | C-22 | The theorem numbering: T19 was folded into T13 and never stated; the lemmas (`script_in_view`, `sweep_accepted`, `stepAll_ok_of_mem`, `exists_release_pos`, `policy_of_release`, `hasTag_iff`, `nodupTags_cons`, `nodupTags_ne`) have no T-number. | Lamps T1–T18, T20, T21 follow the register; the lemmas are lamps L1–L4. The page says T19 does not exist. `exists_release_pos` is **exhibits only** (both sides of the lemma come from the record's own list; no record can violate it). | register, simulator |
 | C-23 | `drawnOf` is a `def` of the goals file, not a claim. | Transcribed and listed in `TRANSCRIBED_DEFS`; no checker row (the gate requires theorem rows for theorems and transcription entries for defs, both ways). | simulator |
+| C-25 | `keySigned` reads the same signers list `stepFn`'s other arms read; the view still lists a script whose policy holds, but a mutual ignores it. | Story 9's against-script fork shows the script among the signers (its policy holds trivially: nothing released) and the mutual still refused; the narration says so. | Lean |
+| C-26 | `mutualNotSolo` is checked before the view is built and after `nodupTags`; a batch that is both duplicate-tagged and carries a mutual is `duplicateChannel`. | The record carries `nodup` and `solo`; sub-steps are evaluated only when both pass (no view exists otherwise, so no per-step row is exhibited). The clause gate ties a `mutualNotSolo` refusal to `solo = false`. | Lean, simulator |
+| C-27 | The audit's F02 and F04 witnesses were described to this seat in one line each; the audit report was not an input. | F02 is reconstructed as two script payees (20, 30) each drawing 3 and one fund of 3 into a channel of a third key payer that both policies name (`txgrid.f02.*`, refused `notAuthorised`; a solo variant likewise). F04 ("branching") is read as the `txFn` branch: a mutual solo by keys (accepted, with and without a continuation), inside a batch (`mutualNotSolo`), against a script payee and a script payer (`notAuthorised`). If the audit's F04 was something else, the corpus does not carry it. | coordinator, simulator |
+| C-28 | A policy's `destination` is a full `Constants`; the page cannot compose one by hand beyond naming a channel already on the ledger. | The by-hand policy form takes a tag and pins that channel's constants; a destination that names no ledger channel is expressible only in a scenario file. | simulator |
 | C-24 | No story releases through a script by `settle` (every sweep draws), so `releasedBy`'s settle arm is exercised by no story and by no clause. | Only the corpus constrains it: the driver's transaction grid carries a covered, an uncovered and a below-minimum settle-based release, and the trace gate's self-test seeds a core that ignores settles and requires the replay red on the uncovered cell (found by the scenario gate's self-test: that mutant survived every story-level check). A story of a settle-based sweep would be the stories file's to add. | simulator |
 
 ## Findings for the design owner (not folded into the Lean)
 
 - **F-1 (from C-10).** `sweep_needs_no_key` requires `tx.keySigners = []`. On chain the fee payer always signs, so the statement is exhibited by no real transaction. A statement over `∀ k, k ∉ keys(a) ∪ keys(b)` — or over the view directly — would carry the intended guarantee. The Lean is unchanged; the story plays the literal hypothesis.
-- **F-2 (from C-04).** A certificate below the counter admits no draw at all, not even zero. The story's prose "draws nothing" reads as an accepted zero draw. Either the prose or the guard's reading should be settled; the simulator follows the guard.
+- **F-2 (from C-04).** Closed: the stories file now states the refusal and the zero re-presentation separately.
 - **F-3 (from C-09).** Anyone can fund a script-payer channel with no key. Recorded as permitted; the design owner may want a ruling on whether a donation should require the script's policy to name a funder.
-- **F-4 (from C-14).** `mutual next` can re-tag a channel onto an existing tag; the Lean's `nodupTags` only guards one transaction. Whether a ledger-level uniqueness is intended is not stated.
+- **F-4 (from C-14).** `mutual next` can re-tag a channel onto an existing tag; the Lean's `nodupTags` only guards one transaction. Whether a ledger-level uniqueness is intended is not stated. The repair slice made `mutual` solo and key-only but did not touch the continuation's tag.
+- **F-5 (from C-25).** `mutual_requires_both` and `mutual_key_only` are both exhibited by every accepted mutual and stated for the same antecedent; the two lamps can never disagree. Not a defect; a register note.
 
 ## Campaign status
 
-`lean/CHANNEL-MUTANTS.md` says the mutation campaign over the Lean theorems is
+`lean/CHANNEL-MUTANTS.md` (33 rows after the repair slice, M28–M33 owned by the new theorems and by I8) says the mutation campaign over the Lean theorems is
 **not run**. The lamps quote its rows as "expected to redden … (campaign not
 run)"; nothing on the page claims a killed mutant.
 

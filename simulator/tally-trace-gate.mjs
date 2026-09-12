@@ -106,12 +106,12 @@ check('page: the page embeds this corpus (same sha256) and the Lean model identi
   if (!existsSync(PAGE_PATH)) return { ok: false, lines: ['  no page at ' + PAGE_PATH] };
   const html = readFileSync(PAGE_PATH, 'utf8');
   const m = /const LEAN_CORPUS_SHA256 = '([0-9a-f]{64})'/.exec(html);
-  const id = /const LEAN_MODEL_SHA256 = \{ 'Tally\/Channel.lean': '([0-9a-f]{64})', 'Tally\/ChannelGoals.lean': '([0-9a-f]{64})' \}/.exec(html);
-  const chan = sha256(readFileSync(join(LEAN_DIR, 'Tally', 'Channel.lean'), 'utf8')), goals = sha256(readFileSync(join(LEAN_DIR, 'Tally', 'ChannelGoals.lean'), 'utf8'));
+  const id = /const LEAN_MODEL_SHA256 = \{ 'Tally\/Channel.lean': '([0-9a-f]{64})', 'Tally\/ChannelGoals.lean': '([0-9a-f]{64})', 'Tally\/ChannelInversions.lean': '([0-9a-f]{64})' \}/.exec(html);
+  const chan = sha256(readFileSync(join(LEAN_DIR, 'Tally', 'Channel.lean'), 'utf8')), goals = sha256(readFileSync(join(LEAN_DIR, 'Tally', 'ChannelGoals.lean'), 'utf8')), inv = sha256(readFileSync(join(LEAN_DIR, 'Tally', 'ChannelInversions.lean'), 'utf8'));
   lines.push('  page corpus sha256: ' + (m ? m[1] : 'none') + (m && m[1] === embedded.sha ? ' (matches)' : ' (MISMATCH)'));
-  lines.push('  page Lean identity: Channel.lean ' + (id ? id[1].slice(0, 12) : 'none') + '…, ChannelGoals.lean ' + (id ? id[2].slice(0, 12) : 'none') + '…');
-  lines.push('  on disk:            Channel.lean ' + chan.slice(0, 12) + '…, ChannelGoals.lean ' + goals.slice(0, 12) + '…');
-  return { ok: !!m && m[1] === embedded.sha && !!id && id[1] === chan && id[2] === goals, lines };
+  lines.push('  page Lean identity: Channel.lean ' + (id ? id[1].slice(0, 12) : 'none') + '…, ChannelGoals.lean ' + (id ? id[2].slice(0, 12) : 'none') + '…, ChannelInversions.lean ' + (id ? id[3].slice(0, 12) : 'none') + '…');
+  lines.push('  on disk:            Channel.lean ' + chan.slice(0, 12) + '…, ChannelGoals.lean ' + goals.slice(0, 12) + '…, ChannelInversions.lean ' + inv.slice(0, 12) + '…');
+  return { ok: !!m && m[1] === embedded.sha && !!id && id[1] === chan && id[2] === goals && id[3] === inv, lines };
 });
 
 check('replay: every cell replays through the core with the Lean\'s result, and every theorem holds on every applied cell', () => {
@@ -149,8 +149,7 @@ check('stories: every transaction step of every branch has a Lean cell in the fr
     if (r.problems.length) { fails++; for (const p of r.problems.slice(0, 5)) lines.push('  - ' + p); }
   }
   lines.push('  transaction steps ' + steps + ', with a Lean cell ' + found + ', agreeing ' + agree);
-  const goals = readFileSync(join(LEAN_DIR, 'Tally', 'ChannelGoals.lean'), 'utf8');
-  const names = [...goals.matchAll(/^theorem (\w+)/gm)].map(m => m[1]);
+  const names = ['ChannelGoals.lean', 'ChannelInversions.lean'].flatMap(f => [...readFileSync(join(LEAN_DIR, 'Tally', f), 'utf8').matchAll(/^theorem (\w+)/gm)].map(m => m[1]));
   const rows = core.THEOREMS.flatMap(t => t.lean);
   const missing = names.filter(n => !rows.includes(n)), extra = rows.filter(n => !names.includes(n));
   const dup = rows.filter((n, i) => rows.indexOf(n) !== i);
@@ -225,7 +224,19 @@ const mutateLean = (needleFrom, needleTo, expectMsg, title) => expectRed(title, 
 }, expectMsg);
 mutateLean('if n = 0 then .error .zeroAmount', 'if n = 1 then .error .zeroAmount', /FAIL  replay: [\s\S]*step cell grid\.0: Lean \{"error":"notAuthorised"\}, core \{"error":"zeroAmount"\}/, 'a mutated guard in Channel.lean (fund n = 1) reds the replay with the differing cell');
 mutateLean('else if c.balance < n then .error .insufficientBalance\n      else if c.consts.payee ∈ v.signers then\n        .ok (some { c with stage := .active (d + n), balance := c.balance - n })', 'else if c.balance < n then .error .insufficientBalance\n      else if c.consts.payee ∈ v.signers then\n        .ok (some { c with stage := .active d, balance := c.balance - n })', /FAIL  replay: [\s\S]*Lean \{"ok":\{"balance"/, 'a mutated effect in Channel.lean (draw keeps the counter) reds the replay');
-mutateLean('if nodupTags (tx.steps.map tagOf) then', 'if true then', /FAIL  replay: [\s\S]*tx cell txgrid\.\d+: Lean/, 'a mutated txFn (no duplicate check) reds the replay on a tx cell');
+mutateLean('if ¬ nodupTags (tx.steps.map tagOf) then .error .duplicateChannel', 'if false then .error .duplicateChannel', /FAIL  replay: [\s\S]*tx cell txgrid\.\d+: Lean/, 'a mutated txFn (no duplicate check) reds the replay on a tx cell');
+mutateLean('  else if 1 < tx.steps.length ∧ hasMutual tx.steps then .error .mutualNotSolo\n', '', /FAIL  replay: [\s\S]*tx cell txgrid\.\d+: Lean \{"ok":[\s\S]*core \{"error":"mutualNotSolo"\}/, 'a mutated txFn (solo-mutual guard dropped) reds the replay on the batch-mutual cell');
+mutateLean('  | (c, .fund n) => if c.consts = p.destination ∧ c.consts.payer = .script s then n else 0', '  | (c, .fund n) => if c.consts = p.destination then n else 0', /FAIL  replay: [\s\S]*tx cell txgrid\.f02\.\d+: Lean \{"ok":[\s\S]*core \{"error":"notAuthorised"\}/, 'a mutated landedIn (any payer) accepts the F02 witness: the replay reds on that cell');
+expectRed('a core whose landedIn drops the payer check accepts the F02 witness the Lean refuses', () => {
+  const d = scratch(); const p = join(d, 'core.mjs');
+  const s = readFileSync(CORE_PATH, 'utf8');
+  const needle = "return (canon(c.consts) === canon(p.destination) && credEq(c.consts.payer, { script: { s } })) ? st.fund.n : 0;";
+  if (!s.includes(needle)) throw new Error('needle not found');
+  writeFileSync(p, s.replace(needle, () => "return (canon(c.consts) === canon(p.destination)) ? st.fund.n : 0;"));
+  const r = gate(['--core', p]);
+  rmSync(d, { recursive: true, force: true });
+  return r;
+}, /FAIL  replay: [\s\S]*tx cell txgrid\.f02\.\d+: Lean \{"error":"notAuthorised"\}, core \{"ok"/);
 // a corrupted embedded corpus: identity red
 expectRed('a corrupted embedded corpus (one result flipped) reds the identity check', () => {
   const d = scratch(); const p = join(d, 'corpus.json');
