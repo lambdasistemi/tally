@@ -26,6 +26,7 @@
             pkgs.lean4
             pkgs.just
             pkgs.python3
+            pkgs.nodejs
           ];
         };
       }

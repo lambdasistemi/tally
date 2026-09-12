@@ -1,41 +1,58 @@
-# Taxonomy
+# Vocabulary
 
-What tally is, arrived at by elimination. Each row is a question the design had to answer; the answers carve the instrument out of its neighbors.
+One word per thing, shared with the Lean. A reader who wants to know whether a page and the model agree can grep for the same identifier in both.
 
-## Not a loyalty voucher
+## Who wants this
 
-harvest's cap certificates award *spending rights* as a gift — the shop extends discount credit to a customer, no money is owed, nothing backs the promise beyond the shop's willingness to honor it at the till. tally inverts the value flow: the certificate signer is a **debtor**, the holder is a **creditor**, and the promise is backed by on-chain collateral the creditor can seize unilaterally. Same certificate format, opposite economics.
+A payer who pays per request and does not want to hold a lawyer's vocabulary in their head; a payee who runs thousands of these and needs the words in their dashboard to be the words in the proof; a reviewer who needs to know that "notice" on the security page is `notice` in `stepFn`.
 
-## Not a classic payment channel
+## The words
 
-Mechanically tally *is* a unidirectional (Spilman-shaped) channel: lock, sign increasing states off-chain, close on-chain. Two properties push it from *payment* into *credit* territory:
-
-1. **The off-chain state is an IOU ceiling, not a balance reassignment.** In a classic channel every signed state re-divides money already fully locked; no one is ever owed anything uncovered. A tally cap may legitimately exceed the collateral — the creditor values it at `min(cap, locked − redeemed)` and knowingly carries the uncovered remainder as trust. That uncovered slice is literally credit.
-2. **Partial redemption keeps the relationship open.** A classic close is terminal; a tally creditor draws down and the debt relationship continues — a revolving line against partial collateral, not a payment split.
-
-## Not a bond
-
-The value now flows the right way for debt — debtor, creditor, collateral — but two properties still separate tally from a bond, and they are precisely the definitional ones:
-
-1. **A bond is a commitment to future payments; tally is a series of voluntary ones.** A bond's entire schedule — coupons, principal, dates — binds at issuance. A tally debt exists certificate by certificate: nothing obliges the debtor to ever pump again. That makes it a *payment* instrument (an IOU that grows as the debtor chooses to pay), not a *credit* instrument the holder can price. This gap is closable within the design: make the validator enforce `cap(t)` as a function of time at lock — accrual on schedule, no signatures. Locked principal + scheduled accrual + deadline is economically a zero-coupon bond's shape.
-2. **A bond is negotiable; tally is identity-bound.** The claim is welded to the creditor's `user_secret` — spendable, not sellable. This is structural, not incidental: the Groth16 machinery earns its keep exactly when the claim is private and personal, and those are the properties a secondary market must destroy. A tradeable claim wants ownership keyed to something reassignable (a UTXO, an NFT), at which point plain datums suffice and the ZK identity layer is dead weight.
-
-The cleanest summary: **a bond is a term deposit plus a secondary market.** tally can reach the term deposit with one validator change (scheduled caps); the secondary market is the part this construction is constitutionally built to prevent.
+| word | Lean | meaning | subbit's word |
+|---|---|---|---|
+| **payer** | `Constants.payer` | funds the channel; gives notice; withdraws or reclaims | consumer |
+| **payee** | `Constants.payee` | draws against the balance; settles | provider |
+| **balance** | `Channel.balance` | value locked at the script | value |
+| **drawn** | `Stage.active drawn` | cumulative amount the payee has taken | subbed |
+| **spend certificate** | `SpendCert`, field `spent` | the payer's signature over `(tag, spent)`: the cumulative figure the payee may draw up to | iou, owed |
+| **tag** | `Constants.tag` | binds certificates to one channel | tag |
+| **fund** | `Step.fund` | payer adds to the balance | add |
+| **draw** | `Step.draw` | payee takes up to the certified figure | sub |
+| **notice** | `Step.notice`, `Stage.underNotice`, `noticePeriod`, `noticeEnds` | the payer's exit: a period during which the payee settles, after which the payer reclaims | close, Closed, close_period, elapse_at |
+| **settle** | `Step.settle`, `Stage.settled` | the payee's final draw under notice | settle |
+| **withdraw** | `Step.withdraw` | payer takes the remainder after settlement | end |
+| **reclaim** | `Step.reclaim` | payer takes everything after a notice the payee ignored | elapse |
+| **mutual** | `Step.mutual` | both sign; anything follows | Mutual |
+| **credential** | `Credential.key`, `Credential.script` | who may authorise: a key by signature, a script by its policy | (key hash only) |
+| **policy** | `Policy`: `destinations`, `carveOut`, `minSweep` | what satisfies a script payee over a whole transaction | — |
+| **sweep** | a transaction of draws and funds | the payee's periodic collection into its own payables | — |
 
 ## What it is
 
-| Layer | Classification |
-|---|---|
-| Instrument | Collateralized promissory note (scheduled-cap variant: private fixed-term deposit) |
-| Mechanism | Unidirectional credit channel with partial settlement |
-| Privacy | ZK-anonymous creditor — a pseudonym with no on-chain address |
+```mermaid
+flowchart TB
+    subgraph tranche["what a certificate is worth"]
+        direction LR
+        S[certified figure `spent`] --> C{covered by<br/>the balance?}
+        C -- "up to the balance" --> SC[a spend certificate:<br/>prefunded, seizable, no credit risk]
+        C -- "above the balance" --> IOU[an IOU:<br/>unsecured, default possible]
+    end
+```
 
-## The certificate reframe
+A **pre-funded settlement account**: participants place funds in advance and obligations settle against that balance. The payee draws down; the payer gives notice; the remainder returns. Nobody holds the money on anyone's behalf, so it is not escrow; nothing can be forfeited as a penalty, so it is not collateral in the bond sense.
 
-The load-bearing conceptual move, from which the security properties fall out: **a certificate is not a claim to an amount — it is a ceiling on a cumulative counter.**
+The certificate is the load-bearing word. It is **not** an IOU — an IOU acknowledges unsecured debt, and the whole point here is that no one has funds at risk. It is the payer's declaration about their own already-committed money: *this much has been spent*. The counter on chain records *this much has been drawn*, and the validator enforces `drawn ≤ spent`. Two numbers, one inequality, and the uncollected difference is the payee's earnings.
 
-All certificates signed for the same `user_id` bound the *same* monotone on-chain counter `S`. Redemption doesn't "cash a certificate"; it proves `S_new = S_old + d ≤ cap` and advances `S`. Consequences:
+The one place the word IOU is right is the tranche **above** the balance: a payer may certify more than is locked, and the payee who serves against that excess is extending unsecured credit. That tranche is what makes this study different from a plain channel, and it deserves its own word rather than borrowing the certificate's.
 
-- Replaying a certificate pays nothing twice — there is no headroom left under its ceiling and `S` never decreases.
-- An old certificate is strictly dominated, never dangerous — lower cap, lower ceiling. A creditor who submits a stale one cheats only themselves.
-- No revocation mechanism is needed, ever — the creditor rationally keeps and submits only the highest cap. This is what eliminates the watchtower.
+## What it is not
+
+**Not a classic payment channel.** A Spilman-style close re-divides money already fully locked and is terminal. Here partial draws keep the relationship open, and the certified figure may exceed the balance.
+
+**Not a bond.** A bond commits to future payments at issuance and is negotiable. A certificate is voluntary, issued as the payer chooses, and non-negotiable by construction — it is a reading of one channel, bound by key and tag, that cannot be split, summed or presented elsewhere.
+
+**Not a routed network.** Value advances one channel per transaction and is never in flight, so there are no conditional payments and nothing to route. Multi-hop settlement is a pipeline of sweeps, each safe on its own.
+
+## Financial register, for prose
+
+When a page needs a sentence rather than an identifier: the payee **draws down** against a **pre-funded** balance; the payer's exit is a **notice period**; a payee's collection is a **sweep**; many receivables into one payable is a **concentration**; the payer discharging an obligation by funding the payee's own supplier is a **payment on behalf**.

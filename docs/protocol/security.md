@@ -1,52 +1,55 @@
 # Security
 
-The threat model, organized by the only question that matters: what can each party do unilaterally, and when?
+## Who wants this
 
-## The debtor's powers
+A payer who wants to know the payee cannot take more than was certified; a payee who wants to know the payer cannot claw back what was earned; both wanting to know what a stranger with a copy of a certificate can do. The answers are theorems in `lean/Tally/ChannelGoals.lean`, named below.
 
-**Signing is not taking.** The debtor can promise without limit — a signature is bytes, and no validator sees off-chain certificates — but can extract nothing before expiry. The validator admits exactly two spend paths: creditor redemption (requires the ZK proof) and post-expiry refund (requires the deadline to have passed). There is no old state the debtor can broadcast, no rollback, no drain.
+## Who can do what, alone
 
-| Attack | Outcome |
-|---|---|
-| Over-promise (cap > locked) | Unpreventable, harmless if priced: certificate value is `min(cap, locked − redeemed)`. Covered part escrowed; excess is credit the creditor knowingly extends. |
-| Dilute the pot (certs to other creditors) | **Structurally prevented**: the datum pins `user_id` at lock time. A certificate issued to anyone else is unredeemable against this pot, whatever it says. |
-| Broadcast stale state | Does not exist — the debtor has no redemption path and the counter lives on-chain, monotone. |
-| Race the expiry | Real but symmetric: a lazy creditor loses unredeemed claims at the deadline. Mitigation is a calendar entry, not cryptography. |
+```mermaid
+flowchart LR
+    subgraph payer["payer, unilaterally"]
+        F[fund] --> N[notice] --> R[reclaim after notice ends]
+        N --> W[withdraw after settle]
+    end
+    subgraph payee["payee, unilaterally"]
+        D[draw up to spent] --> S[settle up to spent]
+    end
+    subgraph both["both together"]
+        M[mutual: anything]
+    end
+```
 
-## The creditor's powers
+| party | can | cannot | theorem |
+|---|---|---|---|
+| payee | draw, then settle, up to the certified figure, whenever it likes | draw beyond the figure; draw twice on one certificate; end the channel; touch the constants | *the certificate is the ceiling*, *a stale certificate moves nothing*, *only the payer funds, gives notice, withdraws and reclaims*, *constants preserved* |
+| payer | fund at any time; give notice; withdraw after settle; reclaim after a notice the payee ignored | shorten the notice; take anything while the payee still has time to settle; decrease the counter | *notice cannot be shortened*, *reclaim waits*, *withdraw only after settlement*, *the counter never decreases* |
+| anyone else | nothing with a key payee; with a script payee, only what the policy pins | redirect proceeds; draw below the minimum; step a channel twice in a transaction | *a key payee still needs its key*, *pinned destination*, *minimum sweep*, *one hop per transaction* |
 
-**Redemption is exclusive to knowledge of `user_secret`** — and that requirement is forced, not chosen, by three independent facts:
+## Replay, and the tag
 
-1. **The debtor holds a copy of every certificate.** They signed them; copies also cross radio links and backups. Possession cannot define ownership when the adversary necessarily possesses. The ZK proof of the Poseidon preimage is the one thing the debtor, who knows everything else about the claim, cannot produce.
-2. **There is no address to force payment to.** The creditor has no on-chain identity; the validator can only constrain outputs it can name. The key proof lets an anonymous party authorize payment to a fresh address, bound together with the specific TxOutRef so an intercepted proof cannot be re-targeted.
-3. **Only the creditor can extend the commitment chain.** `S_old` and `r_old` are private inputs; the on-chain `commit(S, r)` is opaque without `r`. Partial redemptions are cryptographically serialized through the holder's private state.
+A spend certificate is a signature over `(tag, spent)` and nothing else — not the utxo, not the script hash. So it is valid against **any** channel with the same certificate key and tag. Presenting the same certificate twice against one channel is harmless: the counter already reached the figure, and an accepted draw is for zero. Presenting it against a *second* channel that shares the pair would let the payee draw the same spend twice.
 
-Replay of the creditor's own transactions is dead by construction: each redemption consumes the state UTXO, so the TxOutRef a proof binds to no longer exists after use. The UTXO lifecycle is the nonce.
+```mermaid
+sequenceDiagram
+    participant M as Mallory
+    participant X as channel X (tag x)
+    participant Y as channel Y (tag y)
+    M->>X: draw with Alice's certificate for tag x — accepted up to spent
+    M->>Y: draw with the same certificate
+    Y-->>M: refused certMismatch
+```
 
-## The certificate reframe, applied
+The defence is the payer's: choose a unique tag at open (subbit recommends the hash of an input of the opening transaction). The loss from a reused pair is one-sided — only the payer can be over-drawn — which is why the design tolerates it and subbit even uses a shared tag deliberately across an ada and a stablecoin channel. *A certificate binds one channel* is the theorem: a wrong tag is refused before anything else is looked at.
 
-A certificate is a ceiling on a monotone cumulative counter, not a claim to an amount (see [Taxonomy](../taxonomy.md)). Hence:
+## No premium
 
-- **Same certificate twice** — pays nothing twice: no headroom left under its ceiling, `S` never decreases.
-- **Old certificate** — strictly dominated; submitting it can only extract less. A creditor with a stale cap cheats only themselves.
-- **No revocation protocol** — the creditor keeps the highest cap; every older one is inert. This, plus the debtor's lack of any pre-expiry move, eliminates the watchtower entirely.
+The counter advance equals the value that leaves, exactly. There is no way to discharge 40 of obligation while releasing 39, so a fee can never be taken from the channel. A rebate lives off-chain in the certified figure, or in a bounded carve-out the payee's policy permits. *No premium* is the theorem.
 
-## The creditor's total obligation
+## The delegated payee's new surface
 
-Vigilance reduces to *sobriety at acceptance* and *one alarm clock*:
+Making the payee a script adds exactly one thing: a transaction that draws from the payee's channels can be built by anyone. What it cannot do is decided by the policy, and three guards keep it honest — proceeds must land in pinned destinations, a non-zero draw must meet a minimum so dust sweeps cannot churn the payee's utxos, and a channel is stepped at most once per transaction so nothing is in flight. Two costs remain and are not theorems: a wide sweep couples the liveness of the channels it touches (one stale input fails the batch, and anyone can front-run it), and the pinned graph publishes who supplies whom.
 
-1. **Once, at open**: verify the lock exists, its value, that the datum names your `user_id`, that the expiry is acceptable. One chain read — afterwards the pot can only shrink by your own redemptions, so accepting pumps needs no further chain access.
-2. **A calendar entry**: redeem before expiry.
+## What is not proved
 
-Compare Lightning, where a revoked state can be broadcast at any moment and someone must be awake to punish it. The monotone-cap design removes that entire class.
-
-## Inherited-power audit (differences from harvest)
-
-harvest grants the shop master key a **revert**: rollback of pending entries, designed for device failure — safe there because shop and device are on the same side. In tally the funder *is* the adversary; a revert path would let the debtor undo settlements and would break the monotonicity argument above. **tally has no revert.** Any future validator change reintroducing a debtor-side rollback must be treated as a protocol break, not a feature.
-
-## Residual risks, stated honestly
-
-- **Unsecured excess.** Caps above collateral are trust, by explicit choice. The protocol makes the covered/uncovered boundary legible (`min(cap, locked − redeemed)`); it does not remove credit risk from credit.
-- **Expiry cliff.** A creditor who sleeps through the deadline forfeits the unredeemed remainder to the refund path. Wallet software should treat expiry as a first-class alarm.
-- **Secret loss.** Losing `user_secret` or the commitment randomness `(S, r)` forfeits the unredeemed claim — nothing is recoverable by design, since recoverability for the creditor would mean forgeability for someone else.
-- **Privacy at the edges.** Redemption amounts and timing are public; a debtor who pumps in identifying patterns, or a creditor who consolidates payouts, can weaken their own anonymity. The protocol protects the caps and the identity link, not traffic analysis.
+That signatures verify, that the policy datum is read from the right NFT-carried reference input, that config changes are timelocked, that a wide batch is not front-run — these are outside the model. The [Lean design](../design/lean.md) page lists what the model omits and what has not been audited.

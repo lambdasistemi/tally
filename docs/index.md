@@ -1,32 +1,48 @@
 # tally
 
-**Private credit channels for Cardano** — collateralized promissory notes as unidirectional payment channels, with ZK-anonymous creditors.
+**A pre-funded settlement account between a payer and a payee, on Cardano** — the payer funds it once, certifies spend off-chain for free, and the payee draws against the balance whenever it likes. The design is stated in Lean 4, every guarantee is a proved theorem, and the simulator on this site is built from that Lean alone.
 
-## The idea in one paragraph
+## Who this is for, and the stories
 
-A debtor locks collateral in a validator and signs, off-chain, a series of certificates granting a single anonymous creditor an ever-increasing spending ceiling. Each new certificate is one signature — free, instant, private. The creditor redeems on-chain whenever they choose, partially or fully, against the locked collateral; the ledger tracks cumulative redemption in a single state-thread UTXO, so old certificates are harmless and replay is impossible. After an expiry deadline, the debtor reclaims whatever was never claimed.
+| reader | what you want | start here |
+|---|---|---|
+| a **payer** paying a service per request | to pay thousands of times and transact twice | [A channel pays as it goes](stories.md#a-channel-pays-as-it-goes) |
+| a **payee** running many channels | to collect on your own schedule, or never come online at all | [The payee does not transact](stories.md#the-payee-does-not-transact) |
+| an **operator** in the middle of a supply chain | to fund your suppliers from what your customers owe you, in one transaction | [The key-signed sweep](stories.md#the-key-signed-sweep) |
+| a **keeper** | to run other people's collections for a fee, holding no key that matters | [A fee carve-out](stories.md#a-fee-carve-out) |
+| a **reviewer** of the design | the rulings, the Lean, the theorems, the mutants, what is not audited | [The Lean design](design/lean.md) |
 
-The result is an instrument traditional finance doesn't quite have: **private, incrementally fundable, partially redeemable debt with no revocation problem** — a tipping stream, a running tab, a revolving credit line against escrow, all in one construction.
+## The instrument in one picture
 
-## Lineage
+```mermaid
+flowchart LR
+    A[Alice · payer] -- "fund (on-chain, rarely)" --> C[(channel<br/>balance · drawn)]
+    A -. "spend certificate<br/>(off-chain, per request)" .-> B[Bob · payee]
+    B -- "draw up to the certified figure" --> C
+    C -- "notice · settle · withdraw / reclaim" --> A
+```
 
-tally is a sibling of [harvest](https://github.com/lambdasistemi/harvest), the ZK voucher system for shop coalitions. It reuses harvest's cryptographic core — EdDSA-Poseidon cap certificates verified inside a Groth16 proof over BLS12-381 — and strips away the coalition machinery: no trie, no MPFS, no reificator hardware. One lock, one creditor, one state thread. The [taxonomy](taxonomy.md) page traces how the design was carved out of harvest and why it is a credit channel rather than a voucher, a payment channel, or a bond.
-
-## Prior art
-
-Functionally, tally is a **clone of [subbit.xyz](https://subbit.xyz/)** — independently re-derived, then verified against their [ADRs and validator source](https://github.com/kompact-io/subbit-xyz). Payer locks funds, payee holds monotone off-chain IOUs, partial on-chain settlement against a counter in the channel datum: subbit had the same design first and has working Aiken code, per-channel currency support (including stablecoins), and batched settlement. tally's additions are study material on that shape — the Groth16 cap-privacy variant, the explicit unsecured credit tranche above collateral, and an adversarial design review — not a competing implementation.
+The channel keeps two numbers: the **balance** locked at the script and the cumulative **drawn**. The payer's signed cumulative figure — the **spend certificate** — is the ceiling the payee may draw up to. Nothing is owed in the credit sense: the money is already there, and `drawn ≤ spent` is a theorem.
 
 ## Reading map
 
-| Page | Question it answers |
+| page | question it answers |
 |---|---|
-| [Taxonomy](taxonomy.md) | What *is* this instrument — and what is it deliberately not? |
-| [Semantics](protocol/semantics.md) | Precise definitions: actors, certificates, operations |
-| [Lifecycle](protocol/lifecycle.md) | Walkthrough from lock to refund, with every transaction |
-| [Security](protocol/security.md) | Threat model: what each party can and cannot do |
-| [On-chain](architecture/on-chain.md) | The validator: state thread, datum, spend paths |
-| [Cryptography](architecture/cryptography.md) | What carries over from harvest's circuit, what falls away |
+| [Stories](stories.md) | What happens, for whom, and what is refused — ten stories with forks |
+| [Vocabulary](taxonomy.md) | What this instrument is, what it is not, and the one word per thing shared with the Lean |
+| [Semantics](protocol/semantics.md) | The types: constants, stages, certificates, steps, transactions |
+| [Lifecycle](protocol/lifecycle.md) | The state machine and every transaction, as diagrams |
+| [Security](protocol/security.md) | What each party can do unilaterally, and the replay that the tag prevents |
+| [On-chain](architecture/on-chain.md) | One validator, one utxo per channel, batching |
+| [Delegation](design/delegation.md) | The payee as a script: pinned destinations, sweeps, push-settle, keepers |
+| [The Lean design](design/lean.md) | The model, the theorem surface, the mutant ledger, what is not audited |
+| [Simulator](simulator.md) | Play the machine the Lean defines |
+| [Private caps](design/private-caps.md) | The Groth16 variant that hides the certified figure |
+
+## Prior art
+
+Functionally this is [subbit.xyz](https://subbit.xyz/) — the unidirectional channel with a cumulative counter that [kompact-io/subbit-xyz](https://github.com/kompact-io/subbit-xyz) had first and has working Aiken for. The machine on this site was re-derived and then verified against their validator source on 2026-09-12; the one extension is the payee as a credential. Their vocabulary is mapped to this site's in the [Lean module header](design/lean.md#vocabulary).
 
 ## Status
 
-Design study — and likely to remain one. Given subbit covers the base functionality with working code, this repository will probably stay documentation: a place where the credit-channel design space (privacy, uncovered credit, security analysis) is worked out in the open. The roadmap lives in the repository milestones.
+A design study, Lean-governed. Twenty theorems are proved (`lake build` green, zero `sorry`, standard axioms only). No independent statement audit and no mutation campaign has run yet; the [theorem register](design/theorems.md) says so per row. There is no on-chain code and none is planned in this slice.

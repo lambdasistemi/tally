@@ -29,11 +29,15 @@ theme:
 plugins:
   - search
 
+extra_javascript:
+  - https://cdn.jsdelivr.net/gh/paolino/dev-assets@main/mkdocs/docs/js/read-aloud.js
+
 markdown_extensions:
   - admonition
   - tables
   - footnotes
   - def_list
+  - md_in_html
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
@@ -50,11 +54,18 @@ markdown_extensions:
 
 nav:
   - Overview: index.md
-  - Taxonomy: taxonomy.md
+  - Stories: stories.md
+  - Vocabulary: taxonomy.md
   - Protocol:
       - Semantics: protocol/semantics.md
       - Lifecycle: protocol/lifecycle.md
       - Security: protocol/security.md
   - Architecture:
       - On-chain: architecture/on-chain.md
-      - Cryptography: architecture/cryptography.md
+  - Design:
+      - Delegation: design/delegation.md
+      - The Lean design: design/lean.md
+      - Decisions register: design/decisions.md
+      - Theorem register: design/theorems.md
+      - Private caps: design/private-caps.md
+  - Simulator: simulator.md
